@@ -125,6 +125,7 @@ html.hoch #seite { display: block; height: auto; }
 @keyframes guss { from { transform: translate3d(0,0,0); } to { transform: translate3d(-40px,320px,0); } }
 /* Strom sparen: Schnee und Regen stehen still und laufen nur kurz nach einer Berührung und alle 10 Minuten */
 html.ruhe #regen, html.ruhe #regen i, html.ruhe #schnee i { -webkit-animation-play-state: paused !important; animation-play-state: paused !important; }
+#schneewahl, #schnee, #regen { display: none !important; }
 #akku { pointer-events: auto; cursor: pointer; padding: 10px 6px; margin: -10px -6px; }
 #akkubild rect.laedt { fill: rgba(127,209,139,.18); }
 #fassung { position: fixed; top: 2px; right: 6px; font-size: 10px; line-height: 1; opacity: .4; pointer-events: none; z-index: 800; font-family: sans-serif; }
@@ -248,12 +249,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:33</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:54</span></div>
 <div id="dimmer"></div>
 <div id="spar"><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 12:33 Uhr</small>
+  <small>Fassung vom 25.12.2026 12:54 Uhr</small>
   <button id="speichern">Fertig</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -413,7 +414,9 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 
   /* Schneefall: wenige Flocken, vom Grafikchip bewegt, damit auch das alte Tablet mitkommt */
   // Regen, Niesel, Schauer, Hagel: gekachelte Ebenen, die nach unten laufen
+  var OHNE_ANIMATION = true;   // Strom sparen: kein Schnee und kein Regen im Hintergrund
   function regnen(typ, stufe) {
+    if (OHNE_ANIMATION) { typ = ""; stufe = 0; }
     var el = $("regen"), i, e, niesel = typ === "niesel", hagel = typ === "hagel", n = !typ ? 0 : niesel ? Math.min(stufe, 2) : hagel ? 3 : stufe;
     if (el.getAttribute("data-art") === typ + stufe) return;
     el.setAttribute("data-art", typ + stufe);
@@ -432,6 +435,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     }
   }
   function schneien(menge, klein) {
+    if (OHNE_ANIMATION) menge = 0;
     var el = $("schnee"), w = wuerfel(17), i, f, g, dauer, start;
     if (el.getAttribute("data-menge") === menge + "" + !!klein) return;
     el.setAttribute("data-menge", menge + "" + !!klein);
@@ -1516,7 +1520,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 12:33";
+  var FASSUNG = "25.12.2026 12:54";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1871,10 +1875,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     clearTimeout(ruheUhr);
     ruheUhr = setTimeout(function () { document.documentElement.className += " ruhe"; }, sek * 1000);
   }
-  document.addEventListener("touchstart", function () { bewegen(30); }, true);
-  document.addEventListener("mousedown", function () { bewegen(30); }, true);
-  setInterval(function () { bewegen(20); }, 30 * 60 * 1000);   // Schnee und Regen nur kurz alle 30 Minuten
-  bewegen(30);
+  if (!OHNE_ANIMATION) {
+    document.addEventListener("touchstart", function () { bewegen(30); }, true);
+    document.addEventListener("mousedown", function () { bewegen(30); }, true);
+    setInterval(function () { bewegen(20); }, 30 * 60 * 1000);   // Schnee und Regen nur kurz alle 30 Minuten
+    bewegen(30);
+  }
   // Die Uhr zeigt nur Minuten: einmal pro Minute aufwachen statt jede Sekunde
   function takt() { tick(); sparZeigen(); akkuMerken(); setTimeout(takt, 60200 - Date.now() % 60000); }
   messen(true); gestalten(); takt();
