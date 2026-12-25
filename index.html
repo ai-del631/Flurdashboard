@@ -250,12 +250,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:59</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:02</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 12:59 Uhr</small>
+  <small>Fassung vom 25.12.2026 13:02 Uhr</small>
   <button id="speichern">Fertig</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1475,10 +1475,15 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     if (!an && warte > 0) sparUhr = setTimeout(sparZeigen, beruehrt + warte - Date.now() + 200);
   }
   function geweckt() { beruehrt = Date.now(); sparZeigen(); }
-  document.addEventListener("touchstart", geweckt, true);
-  document.addEventListener("mousedown", geweckt, true);
+  // Ist die dunkle Uhr zu sehen, weckt erst das Loslassen auf ihr: der erste Tipp löst nichts darunter aus
+  function beruehrung() { if ($("spar").style.display === "block") return; geweckt(); }
+  document.addEventListener("touchstart", beruehrung, true);
+  document.addEventListener("mousedown", beruehrung, true);
   document.addEventListener("keydown", geweckt, true);
-  $("spar").onclick = geweckt;
+  $("spar").onclick = function (e) {
+    if (e) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); }
+    setTimeout(geweckt, 50);       // erst ausblenden, wenn der Tipp vorbei ist
+  };
   /* Akku-Verlauf: alle 5 Minuten ein Messpunkt [Minute seit 1970, Prozent, lädt], 7 Tage auf diesem Tablet */
   function akkuMerken() {
     if (akku === null) return;
@@ -1536,7 +1541,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 12:59";
+  var FASSUNG = "25.12.2026 13:02";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
