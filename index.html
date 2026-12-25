@@ -251,12 +251,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:56</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:58</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 13:56 Uhr</small>
+  <small>Fassung vom 25.12.2026 13:58 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1526,6 +1526,9 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   document.addEventListener("touchstart", beruehrung, true);
   document.addEventListener("mousedown", beruehrung, true);
   document.addEventListener("keydown", geweckt, true);
+  // Wischen oder Tippen weckt auf; das Loslassen wird abgefangen, damit darunter nichts ausgelöst wird
+  $("spar").addEventListener("touchend", function (e) { if (e.cancelable) e.preventDefault(); setTimeout(geweckt, 50); }, false);
+  $("spar").addEventListener("wheel", function () { setTimeout(geweckt, 50); }, false);
   $("spar").onclick = function (e) {
     if (e) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); }
     setTimeout(geweckt, 50);       // erst ausblenden, wenn der Tipp vorbei ist
@@ -1587,7 +1590,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 13:56";
+  var FASSUNG = "25.12.2026 13:58";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
