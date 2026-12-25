@@ -243,11 +243,11 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:04</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:24</span></div>
 <div id="dimmer"></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 12:04 Uhr</small>
+  <small>Fassung vom 25.12.2026 12:24 Uhr</small>
   <button id="speichern">Fertig</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -354,7 +354,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   var MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 
   function $(id) { return document.getElementById(id); }
-  function text(id, t) { $(id).textContent = t; }
+  function text(id, t) { var e = $(id); t = String(t); if (e.textContent !== t) e.textContent = t; }   // nur schreiben, wenn sich etwas ändert: spart Strom
   function leeren(el) { while (el.firstChild) el.removeChild(el.firstChild); }
   function neu(tag, klasse, t) {
     var e = document.createElement(tag);
@@ -1006,7 +1006,8 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   function dimmen(nacht) {
     var h = nacht ? D.hellnacht : D.hell, o = 1 - (h || 100) / 100;
     if ($("dialog").style.display === "block") o = Math.min(o, 0.5);   // Einstellungen bleiben lesbar
-    $("dimmer").style.opacity = o;
+    o = String(Math.round(o * 100) / 100);
+    if ($("dimmer").style.opacity !== o) $("dimmer").style.opacity = o;
   }
   function istNacht() { var h = new Date().getHours(); return !!(D.nacht && (h >= D.nacht || h < 6)); }
   var startZeit = Date.now();
@@ -1445,7 +1446,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 12:04";
+  var FASSUNG = "25.12.2026 12:24";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1801,9 +1802,11 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   }
   document.addEventListener("touchstart", function () { bewegen(30); }, true);
   document.addEventListener("mousedown", function () { bewegen(30); }, true);
-  setInterval(function () { bewegen(20); }, 10 * 60 * 1000);
+  setInterval(function () { bewegen(20); }, 30 * 60 * 1000);   // Schnee und Regen nur kurz alle 30 Minuten
   bewegen(30);
-  messen(true); gestalten(); setInterval(tick, 1000);
+  // Die Uhr zeigt nur Minuten: einmal pro Minute aufwachen statt jede Sekunde
+  function takt() { tick(); setTimeout(takt, 60200 - Date.now() % 60000); }
+  messen(true); gestalten(); takt();
   ladeWetter(); setInterval(ladeWetter, 20 * 60 * 1000);
   var w0 = lies("wetter"), l0 = lies("liste");
   if (w0) { try { zeigeWetter(w0); } catch (e) {} }
@@ -1817,7 +1820,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     if (new Date().getHours() < 6) t = Math.max(t, 600000);
     if (jetzt >= naechsteAbfrage) { naechsteAbfrage = jetzt + t; lade(); }
     else if (naechsteAbfrage - jetzt > t) naechsteAbfrage = jetzt + t;   // Takt wurde gerade verkürzt
-  }, 5000);
+  }, 15000);
 })();
 </script>
 </body>
