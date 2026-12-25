@@ -251,12 +251,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:58</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 14:01</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 13:58 Uhr</small>
+  <small>Fassung vom 25.12.2026 14:01 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -891,6 +891,8 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   }
   function sortiert(liste) { return liste.slice().sort(function (x, y) { return rang(x) - rang(y); }); }
   function voll(o) { return o.m && o.n.indexOf(o.m) !== 0 ? o.m + " " + o.n : o.n; }   // mit Marke: „Becel Gold“
+  // Artikel, die über dieses Fenster eingetragen wurden, enden auf den Laden, z. B. „Becel Gold (REWE)“
+  function ausAngebot(name) { return /\((Lidl|ALDI Nord|REWE|Netto|Herkules)\)\s*$/.test(name || ""); }
   function passt(artikel, angebot) {
     var g = grob(angebot);
     return slug(artikel).split("-").some(function (w) { return w.length >= 3 && g.indexOf(" " + w) >= 0; });
@@ -928,14 +930,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       wo.appendChild(z);
     }
     if (mitDaten) {
-      var treffer = [];
-      laeden.forEach(function (x) { (x.angebote || []).forEach(function (o) {
-        a.forEach(function (art) { if (passt(art.name, voll(o))) treffer.push([o, x.name]); });
-      }); });
-      if (a.length) {
-        el.appendChild(neu("div", "laden", treffer.length ? "Von deiner Liste im Angebot" : "Von deiner Liste ist gerade nichts im Angebot."));
-        treffer.sort(function (x, y) { return rang(x[0]) - rang(y[0]); }).forEach(function (t) { zeile(el, t[0], t[1], true, true); });
-      }
+      a = a.filter(function (art) { return !ausAngebot(art.name); });   // aus dem Angebot eingetragene Artikel nicht noch einmal abgleichen
       laeden.forEach(function (x) {
         if (!x.angebote || !x.angebote.length) return;
         // Große Listen (z. B. ALDI mit 200): zuerst nur Angebote mit Ersparnis und Treffer der Bring-Liste
@@ -1396,10 +1391,11 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   // Günstigstes passendes Angebot zu einem Artikel der Liste, z. B. „Lidl 0,99 €“
   function bestesAngebot(name) {
     var ang = lies("angebote"), best = null;
+    if (ausAngebot(name)) return "";
     if (!ang || !ang.laeden || ang.stadt !== kaufdaOrt(D.ort) || Date.now() - (ang.zeit || 0) > 8 * 864e5) return "";
     ang.laeden.forEach(function (l) { (l.angebote || []).forEach(function (o) {
       var preis = +String(o.p).replace(/[^\d,]/g, "").replace(",", ".");
-      if (passt(name.replace(/\s*\([^)]*\)\s*$/, ""), voll(o)) && (!best || preis < best[0])) best = [preis, l.name + " " + o.p];
+      if (passt(name, voll(o)) && (!best || preis < best[0])) best = [preis, l.name + " " + o.p];
     }); });
     return best ? best[1] : "";
   }
@@ -1590,7 +1586,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 13:58";
+  var FASSUNG = "25.12.2026 14:01";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
