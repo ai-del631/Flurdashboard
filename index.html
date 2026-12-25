@@ -250,12 +250,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:05</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:10</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 13:05 Uhr</small>
+  <small>Fassung vom 25.12.2026 13:10 Uhr</small>
   <button id="speichern">Fertig</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -316,7 +316,15 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     <option value="300">5 Minuten</option>
     <option value="0">Nie</option>
   </select>
-  <small>Antippen zeigt wieder alles. Unter 30 % Akku ohne Ladekabel wird die Liste außerdem nur alle 5 Minuten abgefragt.</small>
+  <label for="e-sparhell">Bildschirmhelligkeit während der dunklen Uhr</label>
+  <select id="e-sparhell">
+    <option value="5">5 % (spart am meisten)</option>
+    <option value="10">10 %</option>
+    <option value="20">20 %</option>
+    <option value="40">40 %</option>
+    <option value="0">Nicht ändern</option>
+  </select>
+  <small>Die echte Hintergrundbeleuchtung lässt sich nur mit Fully und eingeschalteter JavaScript-Schnittstelle steuern. Antippen zeigt wieder alles. Unter 30 % Akku ohne Ladekabel wird die Liste außerdem nur alle 5 Minuten abgefragt.</small>
 
   </details>
   <details><summary>Anzeige</summary>
@@ -386,7 +394,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 
   var vorher = null;                       // Stand beim Öffnen der Einstellungen
   var STANDARD = { bg: "#14181d", text: "#ffffff", akzent: "#ffc56e", cover: "", schnee: true, foto: "", deck: 55, titel: "Bring-Einkaufsliste",
-    schrift: "", groesse: 100, tausch: false, nacht: 0, plz: "", ort: "", lat: 0, lon: 0, land: "", hell: 100, hellnacht: 45, takt: 60, dunkel: 15, prognose: true, tipp: true, sonne: true, mond: true, kw: true, feiertag: true, termine: [], countdown: { d: "", t: "" }, muell: [], muellAus: {}, plan: true, witz: "stunde" };
+    schrift: "", groesse: 100, tausch: false, nacht: 0, plz: "", ort: "", lat: 0, lon: 0, land: "", hell: 100, hellnacht: 45, takt: 60, dunkel: 15, sparhell: 10, prognose: true, tipp: true, sonne: true, mond: true, kw: true, feiertag: true, termine: [], countdown: { d: "", t: "" }, muell: [], muellAus: {}, plan: true, witz: "stunde" };
   function mitStandard(d) {
     var n = {}, k;
     for (k in STANDARD) n[k] = d && d[k] !== undefined ? d[k] : JSON.parse(JSON.stringify(STANDARD[k]));
@@ -1470,11 +1478,27 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       text("sparakku", akku !== null ? "Akku " + akku + " %" + (akkuLaedt ? " (lädt)" : "") : "");
       text("spartext", TAGE[d.getDay()] + ", " + d.getDate() + ". " + MONATE[d.getMonth()]);
     }
-    if ($("spar").style.display !== (an ? "block" : "none")) $("spar").style.display = an ? "block" : "none";
+    if ($("spar").style.display !== (an ? "block" : "none")) { $("spar").style.display = an ? "block" : "none"; licht(an); if (!an) nachholen(); }
     clearTimeout(sparUhr);
     if (!an && warte > 0) sparUhr = setTimeout(sparZeigen, beruehrt + warte - Date.now() + 200);
   }
   function geweckt() { beruehrt = Date.now(); sparZeigen(); }
+  function istDunkel() { return $("spar").style.display === "block"; }
+  // Hintergrundbeleuchtung über Fully: das spart auf dem LCD-Bildschirm wirklich Strom
+  var hellVorher = null;
+  function licht(dunkel) {
+    try {
+      if (!window.fully || !fully.setScreenBrightness || !D.sparhell) return;
+      if (dunkel) { if (hellVorher === null) hellVorher = fully.getScreenBrightness(); fully.setScreenBrightness(Math.max(1, Math.round(D.sparhell * 2.55))); }
+      else if (hellVorher !== null) { fully.setScreenBrightness(Math.round(hellVorher)); hellVorher = null; }
+    } catch (e) {}
+  }
+  // Beim Aufwecken sofort frische Daten, wenn während der dunklen Uhr gespart wurde
+  var wetterOffen = false;
+  function nachholen() {
+    if (typeof naechsteAbfrage !== "undefined" && Date.now() - zuletztGefragt > (D.takt || 60) * 1000) { naechsteAbfrage = Date.now() + (D.takt || 60) * 1000; lade(); }
+    if (wetterOffen) { wetterOffen = false; ladeWetter(); }
+  }
   // Ist die dunkle Uhr zu sehen, weckt erst das Loslassen auf ihr: der erste Tipp löst nichts darunter aus
   function beruehrung() { if ($("spar").style.display === "block") return; geweckt(); }
   document.addEventListener("touchstart", beruehrung, true);
@@ -1541,7 +1565,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 13:05";
+  var FASSUNG = "25.12.2026 13:10";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1553,7 +1577,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     try { x.send(); } catch (e) {}
   }
   setTimeout(pruefeFassung, 30000); setInterval(pruefeFassung, 600000);
-  var angeboteJetzt = false;
+  var angeboteJetzt = false, zuletztGefragt = 0;
   function angeboteHolen() { angeboteJetzt = true; lade(); }
   function lade(ab, neuer) {
     if (!cfg.link) { text("listeninfo", "Bitte unten rechts auf das Zahnrad tippen und unter „Verbindung“ das Passwort eintragen."); return; }
@@ -1565,6 +1589,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     var mitAngeboten = stadt && (!alt || alt.stadt !== stadt || Date.now() - (alt.abgefragt || 0) > 3 * 3600e3 || (alt.format || 0) < skript || angeboteJetzt);   // neues Skript oder Knopf: sofort neu holen
     if (mitAngeboten) angeboteJetzt = false;
     if (mitAngeboten) merke("angebote", { stadt: stadt, abgefragt: Date.now(), zeit: alt && alt.zeit, format: skript, laeden: alt && alt.stadt === stadt ? alt.laeden : [] });
+    zuletztGefragt = Date.now();
     var nr = ++lauf, name = "flurAntwort" + nr, s = document.createElement("script"), fertig = false;
     function ende() {
       fertig = true;
@@ -1613,7 +1638,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   }
 
   /* ---------- Einstellungen: Änderungen sind sofort zu sehen ---------- */
-  var TEXTE = ["titel", "schrift", "witz", "bg", "text", "akzent"], ZAHLEN = ["deck", "groesse", "nacht", "takt", "hell", "hellnacht", "dunkel"],
+  var TEXTE = ["titel", "schrift", "witz", "bg", "text", "akzent"], ZAHLEN = ["deck", "groesse", "nacht", "takt", "hell", "hellnacht", "dunkel", "sparhell"],
     HAKEN = ["schnee", "tausch", "prognose", "tipp", "sonne", "mond", "kw", "feiertag", "plan"];
   SCHEMATA.concat([["Eigene Farben"]]).forEach(function (x, i) { var o = neu("option", "", x[0]); o.value = i; $("e-schema").appendChild(o); });
   function fuellen() {
@@ -1905,7 +1930,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   // Die Uhr zeigt nur Minuten: einmal pro Minute aufwachen statt jede Sekunde
   function takt() { tick(); sparZeigen(); akkuMerken(); setTimeout(takt, 60200 - Date.now() % 60000); }
   messen(true); gestalten(); takt();
-  ladeWetter(); setInterval(ladeWetter, 20 * 60 * 1000);
+  ladeWetter(); setInterval(function () { if (istDunkel()) wetterOffen = true; else ladeWetter(); }, 20 * 60 * 1000);   // während der dunklen Uhr erst beim Aufwecken
   var w0 = lies("wetter"), l0 = lies("liste");
   if (w0) { try { zeigeWetter(w0); } catch (e) {} }
   if (l0) { artikel = l0.liste; zeigeListe(); }
@@ -1915,7 +1940,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   lade();
   setInterval(function () {
     var jetzt = Date.now(), t = (D.takt || 60) * 1000;
-    if (sparAktiv()) t = Math.max(t, 300000);
+    if (sparAktiv() || istDunkel()) t = Math.max(t, 300000);   // dunkle Uhr oder wenig Akku: nur alle 5 Minuten
     if (new Date().getHours() < 6) t = Math.max(t, 600000);
     if (jetzt >= naechsteAbfrage) { naechsteAbfrage = jetzt + t; lade(); }
     else if (naechsteAbfrage - jetzt > t) naechsteAbfrage = jetzt + t;   // Takt wurde gerade verkürzt
