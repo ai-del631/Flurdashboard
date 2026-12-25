@@ -251,12 +251,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:35</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:50</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 13:35 Uhr</small>
+  <small>Fassung vom 25.12.2026 13:50 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -895,6 +895,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     var g = grob(angebot);
     return slug(artikel).split("-").some(function (w) { return w.length >= 3 && g.indexOf(" " + w) >= 0; });
   }
+  var alleZeigen = {};          // welche Läden der Nutzer ganz aufgeklappt hat (nur bis zum Schließen des Fensters)
   function einkaufFenster() {
     var el = $("stunden"), l = lies("liste"), a = (l && l.liste) || [], box, ang = lies("angebote");
     var laeden = ang && ang.stadt === kaufdaOrt(D.ort) && ang.laeden ? ang.laeden : [];
@@ -937,10 +938,19 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       }
       laeden.forEach(function (x) {
         if (!x.angebote || !x.angebote.length) return;
+        // Große Listen (z. B. ALDI mit 200): zuerst nur Angebote mit Ersparnis und Treffer der Bring-Liste
+        var alle = sortiert(x.angebote), istTreffer = function (o) { return a.some(function (art) { return passt(art.name, voll(o)); }); };
+        var gross = alle.length > 25 && !alleZeigen[x.name], zeigen = gross ? alle.filter(function (o) { return o.spar || istTreffer(o); }) : alle;
         var kopf = neu("div", "laden", x.name + " ");
-        kopf.appendChild(neu("small", "", x.angebote.length + (x.angebote.length === 1 ? " Angebot" : " Angebote") + (x.gilt ? ", gültig " + x.gilt : "")));
+        kopf.appendChild(neu("small", "", (gross ? zeigen.length + " mit Ersparnis von " : "") + alle.length + (alle.length === 1 ? " Angebot" : " Angebote") + (x.gilt ? ", gültig " + x.gilt : "")));
         el.appendChild(kopf);
-        sortiert(x.angebote).forEach(function (o) { zeile(el, o, x.name, a.some(function (art) { return passt(art.name, voll(o)); }), false); });
+        zeigen.forEach(function (o) { zeile(el, o, x.name, istTreffer(o), false); });
+        if (gross) {
+          var mehr = neu("a", "kachel", "Alle " + alle.length + " Angebote von " + x.name + " anzeigen");
+          mehr.href = "javascript:void 0";
+          mehr.onclick = function () { alleZeigen[x.name] = true; var oben = $("fenster").scrollTop; einkaufFenster(); $("fenster").scrollTop = oben; };
+          var bx = neu("div", "kacheln"); bx.appendChild(mehr); el.appendChild(bx);
+        }
       });
     }
     var holen = neu("a", "kachel", "Angebote jetzt neu holen");
@@ -1184,7 +1194,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   }
   /* Kleines Fenster mit dem Verlauf eines Tages */
   var schliesser = null;
-  function fensterZu() { if (hoert) hoert.abort(); clearTimeout(schliesser); $("fenster").style.display = "none"; }
+  function fensterZu() { if (hoert) hoert.abort(); clearTimeout(schliesser); $("fenster").style.display = "none"; alleZeigen = {}; }
   function fensterAuf(i, d) {
     var t = wetter.daily, st = wetter.stunden, el = $("stunden"), jetzt = new Date(), pr = t.precipitation_probability_max[i], heute = tagNr(d) === tagNr(jetzt);
     text("ftitel", (heute ? "Heute, " : "") + TAGE[d.getDay()] + ", " + d.getDate() + ". " + MONATE[d.getMonth()]);
@@ -1572,7 +1582,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 13:35";
+  var FASSUNG = "25.12.2026 13:50";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
