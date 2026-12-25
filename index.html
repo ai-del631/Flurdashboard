@@ -131,6 +131,7 @@ html.ruhe #regen, html.ruhe #regen i, html.ruhe #schnee i { -webkit-animation-pl
 #fassung { position: fixed; top: 2px; right: 6px; font-size: 10px; line-height: 1; opacity: .4; pointer-events: none; z-index: 800; font-family: sans-serif; }
 #spar { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 850; background: #000; color: #fff; text-align: center; cursor: pointer; }
 #spar b { display: block; margin-top: 30vh; font-size: 2.4rem; line-height: 1; font-weight: 300; color: #fff; }
+#spar i { position: absolute; top: 0.15rem; right: 0.25rem; font-style: normal; font-size: 0.3rem; color: #9aa3ad; }
 #spar small { display: block; margin-top: 0.2rem; font-size: 0.36rem; color: #9aa3ad; }
 #dimmer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #000; opacity: 0; pointer-events: none; z-index: 900; }
 #schnee { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; z-index: -1; }
@@ -249,12 +250,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:57</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:59</span></div>
 <div id="dimmer"></div>
-<div id="spar"><b id="sparzeit"></b><small id="spartext"></small></div>
+<div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 12:57 Uhr</small>
+  <small>Fassung vom 25.12.2026 12:59 Uhr</small>
   <button id="speichern">Fertig</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1455,7 +1456,10 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   var lauf = 0, neueste = 0;
   /* Sparmodus: unter 30 % Akku ohne Strom wird der Bildschirm schwarz (Antippen zeigt alles eine Minute) */
   var sparGrund = "", akku = null, akkuLaedt = false, beruehrt = Date.now(), sparUhr = null;
-  function akkuStand(stand, laedt) { akku = Math.round(stand); akkuLaedt = !!laedt; sparGrund = stand < 30 && !laedt ? "Akku " + akku + " %" : ""; }
+  function akkuStand(stand, laedt) {
+    akku = Math.round(stand); akkuLaedt = !!laedt; sparGrund = stand < 30 && !laedt ? "Akku " + akku + " %" : "";
+    if ($("spar").style.display === "block") text("sparakku", "Akku " + akku + " %" + (akkuLaedt ? " (lädt)" : ""));
+  }
   function sparAktiv() { return !!sparGrund; }
   // Nach einer Weile ohne Berührung nur noch die Uhr: weiß auf Schwarz
   function sparZeigen() {
@@ -1463,7 +1467,8 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     var an = warte > 0 && Date.now() - beruehrt >= warte && $("dialog").style.display !== "block";
     if (an) {
       text("sparzeit", zwei(d.getHours()) + ":" + zwei(d.getMinutes()));
-      text("spartext", TAGE[d.getDay()] + ", " + d.getDate() + ". " + MONATE[d.getMonth()] + (sparGrund ? " · " + sparGrund : ""));
+      text("sparakku", akku !== null ? "Akku " + akku + " %" + (akkuLaedt ? " (lädt)" : "") : "");
+      text("spartext", TAGE[d.getDay()] + ", " + d.getDate() + ". " + MONATE[d.getMonth()]);
     }
     if ($("spar").style.display !== (an ? "block" : "none")) $("spar").style.display = an ? "block" : "none";
     clearTimeout(sparUhr);
@@ -1531,7 +1536,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 12:57";
+  var FASSUNG = "25.12.2026 12:59";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
