@@ -137,6 +137,7 @@ html.ruhe #regen, html.ruhe #regen i, html.ruhe #schnee i { -webkit-animation-pl
 #akku { pointer-events: auto; cursor: pointer; padding: 10px 6px; margin: -10px -6px; }
 #akkubild rect.laedt { fill: rgba(127,209,139,.18); }
 #fassung { position: fixed; top: 2px; right: 6px; font-size: 10px; line-height: 1; opacity: .4; pointer-events: none; z-index: 800; font-family: sans-serif; }
+#notaus { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2000; background: #000; color: #666; text-align: center; font-size: 0.3rem; padding-top: 45vh; }
 #spar { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 850; background: transparent; color: #fff; text-align: center; cursor: pointer; text-shadow: 0 0.03rem 0.25rem rgba(0,0,0,.75); }
 html.nuruhr #rahmen, html.nuruhr #zahnrad, html.nuruhr #fassung, html.nuruhr #sprit { visibility: hidden; }   /* nur Hintergrundbild, Uhr und Tag */
 #spar b { display: block; margin-top: 30vh; font-size: 2.4rem; line-height: 1; font-weight: 300; color: #fff; }
@@ -260,12 +261,13 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 </div>
 
 <div id="sprit" aria-label="Spritpreise"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h9a1 1 0 0 1 1 1v8h1a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3 3c.2.2.3.5.3.7v8.5a3 3 0 0 1-6 0V14h-1v7H3V4a1 1 0 0 1 1-1zm1 2v5h7V5H5z"/></svg><span id="spritpreis"></span></div>
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 14:34</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 15:56</span></div>
 <div id="dimmer"></div>
+<div id="notaus"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 14:34 Uhr</small>
+  <small>Fassung vom 25.12.2026 15:56 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1222,6 +1224,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   function istNacht() { var h = new Date().getHours(); return !!(D.nacht && (h >= D.nacht || h < 6)); }
   var startZeit = Date.now();
   function tick() {
+    if (notstrom) return;
     var d = new Date(), h = d.getHours();
     text("zeit", zwei(h) + ":" + zwei(d.getMinutes()));
     text("tag", TAGE[d.getDay()]);
@@ -1651,10 +1654,43 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   function akkuStand(stand, laedt) {
     akku = Math.round(stand); akkuLaedt = !!laedt; sparGrund = stand < 30 && !laedt ? "Akku " + akku + " %" : "";
     if ($("spar").style.display === "block") text("sparakku", "Akku " + akku + " %" + (akkuLaedt ? " (lädt)" : ""));
+    notPruefen();
   }
+  /* Notschutz: ab 15 % wird alles schwarz und nichts mehr geladen (auch am Kabel), ab 20 % geht es weiter.
+     Erst ein zweiter Messwert mindestens 15 Sekunden später löst aus: das Tablet meldet manchmal einen falschen Wert. */
+  var notstrom = false, tiefSeit = 0, notUhr = null;
+  function notPruefen() {
+    if (notstrom) { if (akku >= 20) notAus(); return; }
+    if (akku > 15 || akku <= 0) { tiefSeit = 0; return; }
+    if (!tiefSeit) { tiefSeit = Date.now(); setTimeout(fullyAkku, 20000); return; }
+    if (Date.now() - tiefSeit >= 15000) notAn();
+  }
+  function notAn() {
+    if (typeof lauf !== "undefined") lade();      // letzte Meldung des Akkustands, danach ist Ruhe
+    notstrom = true;
+    if (hoert) hoert.abort();
+    clearTimeout(schliesser); clearTimeout(sparUhr);
+    $("fenster").style.display = "none"; $("dialog").style.display = "none";
+    $("notaus").style.display = "block";
+    hellSetzen(1);
+  }
+  function notAus() {
+    notstrom = false; tiefSeit = 0; clearTimeout(notUhr);
+    $("notaus").style.display = "none"; text("notaus", "");
+    if (istDunkel()) licht(true); else hellZurueck();
+    beruehrt = Date.now(); tick(); sparZeigen(); ladeWetter(); ladeSprit(); lade();
+  }
+  function notTipp(e) {
+    if (e) { if (e.preventDefault && e.cancelable) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); }
+    text("notaus", "Akku " + akku + " % – Schutzpause, es geht ab 20 % weiter");
+    clearTimeout(notUhr); notUhr = setTimeout(function () { text("notaus", ""); }, 4000);
+  }
+  $("notaus").addEventListener("touchend", notTipp, false);
+  $("notaus").onclick = notTipp;
   function sparAktiv() { return !!sparGrund; }
   // Nach einer Weile ohne Berührung nur noch die Uhr: weiß auf Schwarz
   function sparZeigen() {
+    if (notstrom) return;
     var warte = (D.dunkel || 0) * 1000, d = new Date();
     var an = warte > 0 && Date.now() - beruehrt >= warte && $("dialog").style.display !== "block";
     if (an && $("fenster").style.display === "block") { if (hoert) hoert.abort(); clearTimeout(schliesser); $("fenster").style.display = "none"; }   // offene Fenster vorher schließen
@@ -1675,14 +1711,22 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   function geweckt() { beruehrt = Date.now(); sparZeigen(); }
   function istDunkel() { return $("spar").style.display === "block"; }
   // Hintergrundbeleuchtung über Fully: das spart auf dem LCD-Bildschirm wirklich Strom
-  var hellVorher = null;
-  function licht(dunkel) {
+  var hellVorher = lies("hell");
+  function hellSetzen(wert) {
     try {
-      if (!window.fully || !fully.setScreenBrightness || !D.sparhell) return;
-      if (dunkel) { if (hellVorher === null) hellVorher = fully.getScreenBrightness(); fully.setScreenBrightness(Math.max(1, Math.round(D.sparhell * 2.55))); }
-      else if (hellVorher !== null) { fully.setScreenBrightness(Math.round(hellVorher)); hellVorher = null; }
+      if (!window.fully || !fully.setScreenBrightness) return;
+      if (hellVorher === null) { hellVorher = fully.getScreenBrightness(); merke("hell", hellVorher); }
+      fully.setScreenBrightness(Math.max(1, Math.round(wert)));
     } catch (e) {}
   }
+  function hellZurueck() {
+    try {
+      if (!window.fully || !fully.setScreenBrightness || hellVorher === null) return;
+      fully.setScreenBrightness(Math.round(hellVorher)); hellVorher = null; merke("hell", null);
+    } catch (e) {}
+  }
+  function licht(dunkel) { if (!dunkel) hellZurueck(); else if (D.sparhell) hellSetzen(D.sparhell * 2.55); }
+  if (hellVorher !== null) hellZurueck();      // Seite wurde neu geladen, während der Bildschirm gedimmt war
   // Beim Aufwecken sofort frische Daten, wenn während der dunklen Uhr gespart wurde
   var wetterOffen = false;
   function nachholen() {
@@ -1758,9 +1802,9 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 14:34";
+  var FASSUNG = "25.12.2026 15:56";
   function pruefeFassung() {
-    if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
+    if (notstrom || !/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
     x.open("GET", location.pathname + "?pruefe=" + Date.now(), true); x.timeout = 20000;
     x.onload = function () {
@@ -1773,7 +1817,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   /* Neue Witze: einmal am Tag bis zu 10 deutsche Witze von JokeAPI (frei, ohne Konto), ungefiltert */
   function witzeHolen() {
     var heute = new Date().toDateString();
-    if (lies("witzeTag") === heute || !/^https?:/.test(location.protocol)) return;
+    if (notstrom || lies("witzeTag") === heute || !/^https?:/.test(location.protocol)) return;
     merke("witzeTag", heute);
     function holen(sprache) {
       holeJson("https://v2.jokeapi.dev/joke/Any?lang=" + sprache + "&amount=10", function (j) {
@@ -1793,6 +1837,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   var angeboteJetzt = false, zuletztGefragt = 0;
   function angeboteHolen() { angeboteJetzt = true; lade(); }
   function lade(ab, neuer) {
+    if (notstrom) return;
     if (!cfg.link) { text("listeninfo", "Bitte unten rechts auf das Zahnrad tippen und unter „Verbindung“ das Passwort eintragen."); return; }
     if (!/^https:\/\/script\.google\.com\/.+\/exec\?key=\w+$/.test(cfg.link)) {
       text("listeninfo", "Der Link passt nicht. Er muss mit https://script.google.com beginnen und „/exec?key=“ enthalten.");
@@ -2110,6 +2155,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       .sort(function (a, b) { return a[D.sorte] - b[D.sorte]; })[0];
   }
   function ladeSprit(sofort) {
+    if (notstrom) return;
     if (!D.tkey || !/^[0-9a-f-]{36}$/i.test(D.tkey) || !D.lat) { zeigeSprit(); if (sofort) spritPerSkript = true; return; }   // ohne Schlüssel holt das Google-Skript die Preise
     if (!sofort && (istDunkel() || Date.now() - spritZeit < 15 * 60000)) return;
     spritZeit = Date.now();
@@ -2132,9 +2178,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       var z = neu("div", "angebot" + (x.isOpen ? "" : " zu")), b = neu("b", "");
       b.innerHTML = typeof x[D.sorte] === "number" && x[D.sorte] > 0 ? preis3(x[D.sorte]) + " €" : "–";
       z.appendChild(b); z.appendChild(document.createTextNode((x.brand || x.name) + " "));
-      var andere = ["diesel", "e5", "e10"].filter(function (k) { return k !== D.sorte && typeof x[k] === "number" && x[k] > 0; })
-        .map(function (k) { return SORTEN[k] + " " + x[k].toFixed(3).replace(".", ","); }).join(" · ");
-      z.appendChild(neu("small", "", (typeof x.dist === "number" ? x.dist.toFixed(1).replace(".", ",") + " km" : (x.street || "") + (x.auf ? ", " + x.auf : "")) + (x.isOpen ? "" : ", geschlossen") + (andere ? " · " + andere : "")));
+      z.appendChild(neu("small", "", (typeof x.dist === "number" ? x.dist.toFixed(1).replace(".", ",") + " km" : (x.street || "") + (x.auf ? ", " + x.auf : "")) + (x.isOpen ? "" : ", geschlossen")));
       el.appendChild(z);
     });
     if (!liste.length) el.appendChild(neu("p", "", "Noch keine Daten. Einen Moment, die Preise werden geholt (ohne Tankerkönig-Schlüssel über das Google-Skript ab Version 12)."));
@@ -2143,6 +2187,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   $("sprit").onclick = function () { spritFenster(); ladeSprit(true); if (!D.tkey) lade(); };
   var wetterHolt = false;
   function ladeWetter() {
+    if (notstrom) return;
     if (!D.lat || wetterHolt) { if (!D.lat) text("wetterinfo", "Für das Wetter bitte im Zahnrad unter „Ort“ die Postleitzahl eintragen."); return; }
     wetterHolt = true;
     holeJson("https://api.open-meteo.com/v1/forecast?latitude=" + D.lat + "&longitude=" + D.lon +
