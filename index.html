@@ -260,12 +260,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 </div>
 
 <div id="sprit" aria-label="Spritpreise"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h9a1 1 0 0 1 1 1v8h1a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3 3c.2.2.3.5.3.7v8.5a3 3 0 0 1-6 0V14h-1v7H3V4a1 1 0 0 1 1-1zm1 2v5h7V5H5z"/></svg><span id="spritpreis"></span></div>
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 14:26</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 14:34</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 14:26 Uhr</small>
+  <small>Fassung vom 25.12.2026 14:34 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -374,7 +374,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   <select id="e-sorte"><option value="diesel">Diesel</option><option value="e5">Super E5</option><option value="e10">Super E10</option></select>
   <label for="e-umkreis">Umkreis</label>
   <select id="e-umkreis"><option value="3">3 km</option><option value="5">5 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="25">25 km</option></select>
-  <small>Oben rechts erscheint dann ein Tanksymbol mit dem günstigsten Preis. Preise: Tankerkönig / MTS-K, Lizenz CC BY 4.0. Abfrage alle 15 Minuten, nicht während der Ruhe-Ansicht.</small>
+  <small>Ohne Schlüssel kommen die Preise über das Google-Skript von benzinpreis-aktuell.de (nur Tankstellen im Ort, Umkreis gilt dann nicht). Oben rechts erscheint ein Tanksymbol mit dem günstigsten Preis. Preise: Tankerkönig / MTS-K, Lizenz CC BY 4.0. Abfrage alle 15 Minuten, nicht während der Ruhe-Ansicht.</small>
   </details>
   <details><summary>Verbindung</summary>
   <label for="ein-link">Passwort (steht im Google-Skript unter Skripteigenschaften bei SCHLUESSEL)</label>
@@ -1758,7 +1758,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 14:26";
+  var FASSUNG = "25.12.2026 14:34";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1798,6 +1798,9 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       text("listeninfo", "Der Link passt nicht. Er muss mit https://script.google.com beginnen und „/exec?key=“ enthalten.");
       return;
     }
+    var sp = lies("sprit"), ortS = spritOrt();
+    var mitSprit = !D.tkey && ortS && (spritPerSkript || ((!sp || !sp.quelle || Date.now() - (sp.zeit || 0) > 20 * 60000 || (sp.format || 0) < skript) && !istDunkel()));
+    if (mitSprit) { spritPerSkript = false; merke("sprit", { zeit: Date.now(), format: skript, quelle: "benzinpreis-aktuell.de", liste: sp && sp.quelle && sp.liste || [] }); }
     var nw = lies("news"), mitNews = !nw || Date.now() - (nw.zeit || 0) > 3 * 3600e3 || (nw.format || 0) < skript;
     if (mitNews) merke("news", { zeit: Date.now(), format: skript, liste: nw && nw.liste || [] });
     var stadt = kaufdaOrt(D.ort), alt = lies("angebote");
@@ -1824,6 +1827,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     var frist = setTimeout(function () { fehler(); }, 40000);
     window[name] = function (r) {
       if (fertig) return;
+      if (r && r.sprit && r.sprit.liste && r.sprit.liste.length) { r.sprit.format = r.version || 1; merke("sprit", r.sprit); zeigeSprit(); if ($("ftitel").textContent === "Spritpreise" && $("fenster").style.display === "block") spritFenster(); }
       if (r && r.news && r.news.length) merke("news", { zeit: Date.now(), format: r.version || 1, liste: r.news });
       if (r && r.angebote && r.angebote.laeden) {
         var vorher = lies("angebote"), leer = !r.angebote.laeden.some(function (l) { return l.angebote && l.angebote.length; });
@@ -1849,7 +1853,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     };
     s.onerror = function () { fehler(); };
     s.onload = function () { setTimeout(function () { fehler("Unerwartete Antwort vom Google-Skript."); }, 500); };
-    s.src = cfg.link + "&cb=" + name + (ab ? "&ab=" + encodeURIComponent(ab.id) + "&uuid=" + encodeURIComponent(ab.uuid) : "") + (neuer ? "&neu=" + encodeURIComponent(neuer.name) + "&info=" + encodeURIComponent(neuer.info) : "") + (mitAngeboten ? "&angebote=1&stadt=" + encodeURIComponent(stadt) : "") + (mitNews ? "&news=1" : "") + (akku !== null ? "&akku=" + akku + "&laedt=" + (akkuLaedt ? 1 : 0) : "") + "&_=" + Date.now();
+    s.src = cfg.link + "&cb=" + name + (ab ? "&ab=" + encodeURIComponent(ab.id) + "&uuid=" + encodeURIComponent(ab.uuid) : "") + (neuer ? "&neu=" + encodeURIComponent(neuer.name) + "&info=" + encodeURIComponent(neuer.info) : "") + (mitAngeboten ? "&angebote=1&stadt=" + encodeURIComponent(stadt) : "") + (mitNews ? "&news=1" : "") + (mitSprit ? "&sprit=" + encodeURIComponent(ortS) : "") + (akku !== null ? "&akku=" + akku + "&laedt=" + (akkuLaedt ? 1 : 0) : "") + "&_=" + Date.now();
     document.body.appendChild(s);
   }
 
@@ -2090,10 +2094,11 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     try { x.send(); } catch (e) { aus(e); }
   }
   /* ---------- Spritpreise von Tankerkönig (Daten der Markttransparenzstelle) ---------- */
-  var SORTEN = { e5: "Super E5", e10: "Super E10", diesel: "Diesel" }, spritZeit = 0;
+  var SORTEN = { e5: "Super E5", e10: "Super E10", diesel: "Diesel" }, spritZeit = 0, spritPerSkript = false;
+  function spritOrt() { return slug(String(D.ort || "").replace(/\s*\(.*$/, "")); }
   function preis3(p) { var t = p.toFixed(3).replace(".", ","); return t.slice(0, -1) + "<sup>" + t.slice(-1) + "</sup>"; }
   function zeigeSprit() {
-    var el = $("sprit"), d = lies("sprit"), h = document.documentElement, an = !!(D.tkey && d && d.liste);
+    var el = $("sprit"), d = lies("sprit"), h = document.documentElement, an = !!(d && d.liste && d.liste.length);
     el.style.display = an ? "block" : "none";
     h.className = h.className.replace(/\s*\bmitsprit\b/g, "") + (an ? " mitsprit" : "");
     if (!an) return;
@@ -2105,7 +2110,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       .sort(function (a, b) { return a[D.sorte] - b[D.sorte]; })[0];
   }
   function ladeSprit(sofort) {
-    if (!D.tkey || !/^[0-9a-f-]{36}$/i.test(D.tkey) || !D.lat) { zeigeSprit(); return; }
+    if (!D.tkey || !/^[0-9a-f-]{36}$/i.test(D.tkey) || !D.lat) { zeigeSprit(); if (sofort) spritPerSkript = true; return; }   // ohne Schlüssel holt das Google-Skript die Preise
     if (!sofort && (istDunkel() || Date.now() - spritZeit < 15 * 60000)) return;
     spritZeit = Date.now();
     holeJson("https://creativecommons.tankerkoenig.de/json/list.php?lat=" + D.lat + "&lng=" + D.lon + "&rad=" + (D.umkreis || 5) + "&type=all&apikey=" + D.tkey, function (j) {
@@ -2115,11 +2120,11 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   function spritFenster() {
     var d = lies("sprit") || {}, el = $("stunden"), liste = d.liste || [], best = bester(liste);
     text("ftitel", "Spritpreise");
-    text("finfo", "Tankstellen im Umkreis von " + (D.umkreis || 5) + " km um " + (D.ort || "deinen Ort") + (d.zeit ? ", Stand " + uhr(d.zeit) : "") + ". Daten: Tankerkönig / MTS-K (CC BY 4.0).");
+    text("finfo", (d.quelle ? "Tankstellen in " + (D.ort || "deinem Ort") : "Tankstellen im Umkreis von " + (D.umkreis || 5) + " km um " + (D.ort || "deinen Ort")) + (d.zeit ? ", Stand " + uhr(d.zeit) : "") + (d.quelle ? ". Daten: MTS-K über benzinpreis-aktuell.de." : ". Daten: Tankerkönig / MTS-K (CC BY 4.0)."));
     leeren(el);
     if (best) {
       var t = neu("div", "tankbest");
-      t.innerHTML = "Günstigster " + SORTEN[D.sorte] + ": <b>" + preis3(best[D.sorte]) + " €</b><br>" + (best.brand || best.name) + ", " + [best.street, best.houseNumber].join(" ").trim() + ", " + best.dist.toFixed(1).replace(".", ",") + " km";
+      t.innerHTML = "Günstigster " + SORTEN[D.sorte] + ": <b>" + preis3(best[D.sorte]) + " €</b><br>" + (best.brand || best.name) + ", " + [best.street, best.houseNumber].join(" ").trim() + (typeof best.dist === "number" ? ", " + best.dist.toFixed(1).replace(".", ",") + " km" : "");
       el.appendChild(t);
     }
     el.appendChild(neu("div", "laden", "Alle Tankstellen, nach " + SORTEN[D.sorte] + " sortiert"));
@@ -2129,13 +2134,13 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       z.appendChild(b); z.appendChild(document.createTextNode((x.brand || x.name) + " "));
       var andere = ["diesel", "e5", "e10"].filter(function (k) { return k !== D.sorte && typeof x[k] === "number" && x[k] > 0; })
         .map(function (k) { return SORTEN[k] + " " + x[k].toFixed(3).replace(".", ","); }).join(" · ");
-      z.appendChild(neu("small", "", x.dist.toFixed(1).replace(".", ",") + " km" + (x.isOpen ? "" : ", geschlossen") + (andere ? " · " + andere : "")));
+      z.appendChild(neu("small", "", (typeof x.dist === "number" ? x.dist.toFixed(1).replace(".", ",") + " km" : (x.street || "") + (x.auf ? ", " + x.auf : "")) + (x.isOpen ? "" : ", geschlossen") + (andere ? " · " + andere : "")));
       el.appendChild(z);
     });
-    if (!liste.length) el.appendChild(neu("p", "", D.tkey ? "Noch keine Daten. Einen Moment, die Preise werden geholt." : "Bitte im Zahnrad unter „Spritpreise“ den Tankerkönig-Schlüssel eintragen."));
+    if (!liste.length) el.appendChild(neu("p", "", "Noch keine Daten. Einen Moment, die Preise werden geholt (ohne Tankerkönig-Schlüssel über das Google-Skript ab Version 12)."));
     fensterZeigen();
   }
-  $("sprit").onclick = function () { spritFenster(); ladeSprit(true); };
+  $("sprit").onclick = function () { spritFenster(); ladeSprit(true); if (!D.tkey) lade(); };
   var wetterHolt = false;
   function ladeWetter() {
     if (!D.lat || wetterHolt) { if (!D.lat) text("wetterinfo", "Für das Wetter bitte im Zahnrad unter „Ort“ die Postleitzahl eintragen."); return; }
