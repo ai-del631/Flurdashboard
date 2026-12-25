@@ -180,7 +180,7 @@ html.schmal, html.schmal body { overflow: hidden; }
 #karte p { font-size: 0.32rem; margin: 0.06rem 0 0.2rem; }
 #karte p#finfo { font-size: 0.23rem; opacity: .75; }
 #karte p:empty { margin-bottom: 0.3rem; }
-#zu { position: absolute; top: 0.2rem; right: 0.2rem; width: 0.9rem; height: 0.9rem; font-size: 0.6rem; line-height: 1; border: 0; border-radius: 50%; cursor: pointer; }
+#zu { position: fixed; z-index: 6; top: 0.2rem; right: 0.2rem; box-shadow: 0 0.03rem 0.12rem rgba(0,0,0,.5); width: 0.9rem; height: 0.9rem; font-size: 0.6rem; line-height: 1; border: 0; border-radius: 50%; cursor: pointer; }
 #eingabe { display: -webkit-flex; display: flex; margin: 0 0 0.1rem; }
 #eingabe input { -webkit-flex: 2; flex: 2; min-width: 0; font: inherit; font-size: 0.34rem; padding: 0.18rem; border: 1px solid #8a949e; border-radius: 0.1rem; background: #fff; color: #14181d; margin-right: 0.14rem; }
 #eingabe #ninfo { -webkit-flex: 1; flex: 1; }
@@ -251,12 +251,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:50</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:56</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 13:50 Uhr</small>
+  <small>Fassung vom 25.12.2026 13:56 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -902,7 +902,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     var mitDaten = laeden.some(function (x) { return x.angebote && x.angebote.length; });
     var alterTage = mitDaten ? Math.floor((Date.now() - (ang.zeit || 0)) / 864e5) : 0;
     text("ftitel", "Einkaufen");
-    text("finfo", (D.ort ? "Angebote in " + D.ort + (mitDaten ? ", Stand " + uhr(ang.zeit) + ", Quelle kaufDA. Antippen setzt es auf die Bring-Liste" : "") + ". " : "Für Angebote vor Ort bitte unter „Ort“ die Postleitzahl eintragen. ") + "Zurück kommst du mit der Zurück-Taste.");
+    text("finfo", (D.ort ? "Angebote in " + D.ort + (mitDaten ? ", Stand " + uhr(ang.zeit) + ", Quelle kaufDA" + (laeden.some(function (l) { return l.quelle; }) ? " und aldi-nord.de" : "") + ". Antippen setzt es auf die Bring-Liste" : "") + ". " : "Für Angebote vor Ort bitte unter „Ort“ die Postleitzahl eintragen. ") + "Zurück kommst du mit der Zurück-Taste.");
     leeren(el);
     if (alterTage >= 1 || (ang && ang.fehler)) el.appendChild(neu("div", "laden warnung", "Achtung: " + (alterTage >= 1 ? "Die Angebote sind " + alterTage + (alterTage === 1 ? " Tag" : " Tage") + " alt. " : "") + (ang && ang.fehler ? "kaufDA war zuletzt nicht erreichbar." : "Bitte neu holen.")));
     // Eine Zeile pro Angebot; Antippen trägt es in Bring ein, z. B. „Haltbare Milch (Lidl)“
@@ -1208,6 +1208,10 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   /* Beim Scrollen bleibt der Laden oben stehen (alte Tablets können kein „sticky“, darum per Hand) */
   function ladenOben() {
     var f = $("fenster"), fix = $("ladenfix"), koepfe = $("stunden").getElementsByClassName("laden"), k = $("karte").getBoundingClientRect(), wer = null, i;
+    // Schließen-Knopf: sitzt oben rechts in der Karte und bleibt beim Scrollen sichtbar
+    var zu = $("zu"), rand = parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.2;
+    zu.style.left = (k.right - zu.offsetWidth - rand) + "px"; zu.style.right = "auto";
+    zu.style.top = Math.max(k.top + rand, rand) + "px";
     for (i = 0; i < koepfe.length; i++) if (koepfe[i].className.indexOf("warnung") < 0 && koepfe[i].getBoundingClientRect().top < 0) wer = koepfe[i];
     if (!wer || f.style.display === "none") { fix.style.display = "none"; return; }
     if (fix.innerHTML !== wer.innerHTML) fix.innerHTML = wer.innerHTML;
@@ -1215,6 +1219,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     fix.style.display = "block";
   }
   $("fenster").addEventListener("scroll", ladenOben);
+  window.addEventListener("resize", function () { if ($("fenster").style.display === "block") ladenOben(); });
   function fensterZeigen() {
     $("fenster").scrollTop = 0;
     $("fenster").style.display = "block";
@@ -1582,7 +1587,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 13:50";
+  var FASSUNG = "25.12.2026 13:56";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
