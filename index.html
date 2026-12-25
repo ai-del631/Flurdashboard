@@ -270,13 +270,13 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 </div>
 
 <div id="sprit" aria-label="Spritpreise"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h9a1 1 0 0 1 1 1v8h1a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3 3c.2.2.3.5.3.7v8.5a3 3 0 0 1-6 0V14h-1v7H3V4a1 1 0 0 1 1-1zm1 2v5h7V5H5z"/></svg><span id="spritpreis"></span></div>
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 16:06</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 23:26</span></div>
 <div id="dimmer"></div>
 <div id="notaus"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small><div id="sparmuell"></div></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 16:06 Uhr</small>
+  <small>Fassung vom 25.12.2026 23:26 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1669,10 +1669,14 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
      Erst ein zweiter Messwert mindestens 15 Sekunden später löst aus: das Tablet meldet manchmal einen falschen Wert. */
   var notstrom = false, tiefSeit = 0, notUhr = null;
   function notPruefen() {
-    if (notstrom) { if (akku >= 20) notAus(); return; }
+    if (notstrom) { if (akku >= 20) notAus(); else if (!$("notaus").textContent) schirm(false); return; }
     if (akku > 15 || akku <= 0) { tiefSeit = 0; return; }
     if (!tiefSeit) { tiefSeit = Date.now(); setTimeout(fullyAkku, 20000); return; }
     if (Date.now() - tiefSeit >= 15000) notAn();
+  }
+  // Bildschirm über Fully ganz ausschalten; ohne Fully bleibt es bei der schwarzen Fläche
+  function schirm(an) {
+    try { if (window.fully) { if (an && fully.turnScreenOn) fully.turnScreenOn(); else if (!an && fully.turnScreenOff) fully.turnScreenOff(); } } catch (e) {}
   }
   function notAn() {
     if (typeof lauf !== "undefined") lade();      // letzte Meldung des Akkustands, danach ist Ruhe
@@ -1682,9 +1686,11 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     $("fenster").style.display = "none"; $("dialog").style.display = "none";
     $("notaus").style.display = "block";
     hellSetzen(1);
+    schirm(false);
   }
   function notAus() {
     notstrom = false; tiefSeit = 0; clearTimeout(notUhr);
+    schirm(true);
     $("notaus").style.display = "none"; text("notaus", "");
     if (istDunkel()) licht(true); else hellZurueck();
     beruehrt = Date.now(); tick(); sparZeigen(); ladeWetter(); ladeSprit(); lade();
@@ -1692,7 +1698,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   function notTipp(e) {
     if (e) { if (e.preventDefault && e.cancelable) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); }
     text("notaus", "Akku " + akku + " % – Schutzpause, es geht ab 20 % weiter");
-    clearTimeout(notUhr); notUhr = setTimeout(function () { text("notaus", ""); }, 4000);
+    clearTimeout(notUhr); notUhr = setTimeout(function () { text("notaus", ""); schirm(false); }, 8000);      // nach dem Hinweis wieder ganz aus
   }
   $("notaus").addEventListener("touchend", notTipp, false);
   $("notaus").onclick = notTipp;
@@ -1823,7 +1829,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 16:06";
+  var FASSUNG = "25.12.2026 23:26";
   function pruefeFassung() {
     if (notstrom || !/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
