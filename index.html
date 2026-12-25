@@ -129,10 +129,11 @@ html.ruhe #regen, html.ruhe #regen i, html.ruhe #schnee i { -webkit-animation-pl
 #akku { pointer-events: auto; cursor: pointer; padding: 10px 6px; margin: -10px -6px; }
 #akkubild rect.laedt { fill: rgba(127,209,139,.18); }
 #fassung { position: fixed; top: 2px; right: 6px; font-size: 10px; line-height: 1; opacity: .4; pointer-events: none; z-index: 800; font-family: sans-serif; }
-#spar { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 850; background: #000; color: #fff; text-align: center; cursor: pointer; }
+#spar { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 850; background: transparent; color: #fff; text-align: center; cursor: pointer; text-shadow: 0 0.03rem 0.25rem rgba(0,0,0,.75); }
+html.nuruhr #rahmen, html.nuruhr #zahnrad, html.nuruhr #fassung { visibility: hidden; }   /* nur Hintergrundbild, Uhr und Tag */
 #spar b { display: block; margin-top: 30vh; font-size: 2.4rem; line-height: 1; font-weight: 300; color: #fff; }
-#spar i { position: absolute; top: 0.12rem; right: 0.2rem; font-style: normal; font-size: 0.2rem; color: #9aa3ad; }
-#spar small { display: block; margin-top: 0.2rem; font-size: 0.36rem; color: #9aa3ad; }
+#spar i { position: absolute; top: 0.12rem; right: 0.2rem; font-style: normal; font-size: 0.2rem; color: #dfe4e9; }
+#spar small { display: block; margin-top: 0.2rem; font-size: 0.4rem; color: #fff; }
 #dimmer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #000; opacity: 0; pointer-events: none; z-index: 900; }
 #schnee { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; z-index: -1; }
 #schnee i { position: absolute; top: 0; border-radius: 50%; background: #fff; }
@@ -250,12 +251,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:20</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:24</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 13:20 Uhr</small>
+  <small>Fassung vom 25.12.2026 13:24 Uhr</small>
   <button id="speichern">Fertig</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1409,7 +1410,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       return;
     }
     MB = b; MH = h;
-    document.documentElement.className = (b < h ? (b / h <= 0.65 ? "hoch schmal" : "hoch") : "quer") + (/\bruhe\b/.test(document.documentElement.className) ? " ruhe" : "");
+    document.documentElement.className = (b < h ? (b / h <= 0.65 ? "hoch schmal" : "hoch") : "quer") + (/\bruhe\b/.test(document.documentElement.className) ? " ruhe" : "") + (/\bnuruhr\b/.test(document.documentElement.className) ? " nuruhr" : "");
     $("masse").textContent = "html{font-size:" + Math.min(b, h) / 10 + "px}#hinter,#schnee,#regen,#fenster{height:" + h + "px;bottom:auto}" +
       "html.quer #rahmen,html.schmal #rahmen{height:" + h + "px}#zahnrad{top:" + (h - 52) + "px;bottom:auto}";
     einpassen();
@@ -1478,7 +1479,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       text("sparakku", akku !== null ? "Akku " + akku + " %" + (akkuLaedt ? " (lädt)" : "") : "");
       text("spartext", TAGE[d.getDay()] + ", " + d.getDate() + ". " + MONATE[d.getMonth()]);
     }
-    if ($("spar").style.display !== (an ? "block" : "none")) { $("spar").style.display = an ? "block" : "none"; licht(an); if (!an) nachholen(); }
+    if ($("spar").style.display !== (an ? "block" : "none")) {
+      $("spar").style.display = an ? "block" : "none";
+      var h = document.documentElement;
+      h.className = h.className.replace(/\s*\bnuruhr\b/g, "") + (an ? " nuruhr" : "");
+      licht(an); if (!an) nachholen();
+    }
     clearTimeout(sparUhr);
     if (!an && warte > 0) sparUhr = setTimeout(sparZeigen, beruehrt + warte - Date.now() + 200);
   }
@@ -1565,7 +1571,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 13:20";
+  var FASSUNG = "25.12.2026 13:24";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
