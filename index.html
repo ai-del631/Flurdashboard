@@ -22,6 +22,11 @@ body { background: #14181d; color: #ffffff; font-family: Roboto, "Helvetica Neue
 #temp { font-size: 1.2rem; line-height: 1; font-weight: 400; }
 #lage { font-size: 0.34rem; color: #e3e8ed; margin-top: 0.1rem; }
 #prognose { display: flex; margin-top: 0.3rem; }
+#sprit { display: none; position: fixed; top: 16px; right: 0.25rem; z-index: 801; text-align: center; cursor: pointer; font-size: 0.2rem; line-height: 1.1; padding: 0.06rem; }
+#sprit svg { display: block; width: 0.5rem; height: 0.5rem; margin: 0 auto 0.02rem; }
+html.mitsprit #witz { padding-right: 1.1rem; }
+.tankbest { font-size: 0.34rem; padding: 0.1rem 0; color: #7fd18b; }
+.tankbest b { font-size: 0.5rem; font-weight: 600; }
 .vtag { flex: 1; text-align: center; font-size: 0.3rem; }
 .vtag svg { width: 0.8rem; height: 0.8rem; margin: 0.1rem 0; }
 .vtag .min, .vtag .regen { color: #e3e8ed; }
@@ -66,6 +71,7 @@ html.hoch #seite { display: block; height: auto; }
 .angebot small { opacity: .65; }
 .angebot { cursor: pointer; }
 .angebot i { display: block; font-style: normal; font-size: 0.22rem; color: #7fd18b; }
+.angebot.zu { opacity: .5; }
 .angebot.drauf { color: #3fae5a; font-weight: 700; }
 .angebot.drauf small.schon { font-weight: 400; color: #3fae5a; opacity: 1; }
 .angebot i.uvp { color: inherit; opacity: .55; }
@@ -132,7 +138,7 @@ html.ruhe #regen, html.ruhe #regen i, html.ruhe #schnee i { -webkit-animation-pl
 #akkubild rect.laedt { fill: rgba(127,209,139,.18); }
 #fassung { position: fixed; top: 2px; right: 6px; font-size: 10px; line-height: 1; opacity: .4; pointer-events: none; z-index: 800; font-family: sans-serif; }
 #spar { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 850; background: transparent; color: #fff; text-align: center; cursor: pointer; text-shadow: 0 0.03rem 0.25rem rgba(0,0,0,.75); }
-html.nuruhr #rahmen, html.nuruhr #zahnrad, html.nuruhr #fassung { visibility: hidden; }   /* nur Hintergrundbild, Uhr und Tag */
+html.nuruhr #rahmen, html.nuruhr #zahnrad, html.nuruhr #fassung, html.nuruhr #sprit { visibility: hidden; }   /* nur Hintergrundbild, Uhr und Tag */
 #spar b { display: block; margin-top: 30vh; font-size: 2.4rem; line-height: 1; font-weight: 300; color: #fff; }
 #spar i { position: absolute; top: 0.12rem; right: 0.2rem; font-style: normal; font-size: 0.2rem; color: #dfe4e9; }
 #spar small { display: block; margin-top: 0.2rem; font-size: 0.4rem; color: #fff; }
@@ -253,12 +259,13 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 14:18</span></div>
+<div id="sprit" aria-label="Spritpreise"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h9a1 1 0 0 1 1 1v8h1a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3 3c.2.2.3.5.3.7v8.5a3 3 0 0 1-6 0V14h-1v7H3V4a1 1 0 0 1 1-1zm1 2v5h7V5H5z"/></svg><span id="spritpreis"></span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 14:26</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 14:18 Uhr</small>
+  <small>Fassung vom 25.12.2026 14:26 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -360,6 +367,15 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   <small id="ortinfo"></small>
   <small style="margin-top:14px">Wetterdaten: Open-Meteo.com · Ortssuche: Zippopotam.us</small>
   </details>
+  <details><summary>Spritpreise</summary>
+  <label for="e-tkey">Tankerkönig-Schlüssel (kostenlos bei onboarding.tankerkoenig.de, bleibt nur auf diesem Tablet)</label>
+  <input id="e-tkey" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+  <label for="e-sorte">Sorte</label>
+  <select id="e-sorte"><option value="diesel">Diesel</option><option value="e5">Super E5</option><option value="e10">Super E10</option></select>
+  <label for="e-umkreis">Umkreis</label>
+  <select id="e-umkreis"><option value="3">3 km</option><option value="5">5 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="25">25 km</option></select>
+  <small>Oben rechts erscheint dann ein Tanksymbol mit dem günstigsten Preis. Preise: Tankerkönig / MTS-K, Lizenz CC BY 4.0. Abfrage alle 15 Minuten, nicht während der Ruhe-Ansicht.</small>
+  </details>
   <details><summary>Verbindung</summary>
   <label for="ein-link">Passwort (steht im Google-Skript unter Skripteigenschaften bei SCHLUESSEL)</label>
   <input id="ein-link" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
@@ -397,7 +413,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 
   var vorher = null;                       // Stand beim Öffnen der Einstellungen
   var STANDARD = { bg: "#14181d", text: "#ffffff", akzent: "#ffc56e", cover: "", schnee: true, foto: "", deck: 55, titel: "Bring-Einkaufsliste",
-    schrift: "", groesse: 100, tausch: false, nacht: 0, plz: "", ort: "", lat: 0, lon: 0, land: "", hell: 100, hellnacht: 45, takt: 60, dunkel: 15, sparhell: 10, prognose: true, tipp: true, sonne: true, mond: true, kw: true, feiertag: true, termine: [], countdown: { d: "", t: "" }, muell: [], muellAus: {}, plan: true, witz: "stunde" };
+    schrift: "", groesse: 100, tausch: false, nacht: 0, plz: "", ort: "", lat: 0, lon: 0, land: "", hell: 100, hellnacht: 45, takt: 60, dunkel: 15, sparhell: 10, tkey: "", sorte: "diesel", umkreis: 5, prognose: true, tipp: true, sonne: true, mond: true, kw: true, feiertag: true, termine: [], countdown: { d: "", t: "" }, muell: [], muellAus: {}, plan: true, witz: "stunde" };
   function mitStandard(d) {
     var n = {}, k;
     for (k in STANDARD) n[k] = d && d[k] !== undefined ? d[k] : JSON.parse(JSON.stringify(STANDARD[k]));
@@ -1577,7 +1593,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       return;
     }
     MB = b; MH = h;
-    document.documentElement.className = (b < h ? (b / h <= 0.65 ? "hoch schmal" : "hoch") : "quer") + (/\bruhe\b/.test(document.documentElement.className) ? " ruhe" : "") + (/\bnuruhr\b/.test(document.documentElement.className) ? " nuruhr" : "");
+    document.documentElement.className = (b < h ? (b / h <= 0.65 ? "hoch schmal" : "hoch") : "quer") + (/\bruhe\b/.test(document.documentElement.className) ? " ruhe" : "") + (/\bnuruhr\b/.test(document.documentElement.className) ? " nuruhr" : "") + (/\bmitsprit\b/.test(document.documentElement.className) ? " mitsprit" : "");
     $("masse").textContent = "html{font-size:" + Math.min(b, h) / 10 + "px}#hinter,#schnee,#regen,#fenster{height:" + h + "px;bottom:auto}" +
       "html.quer #rahmen,html.schmal #rahmen{height:" + h + "px}#zahnrad{top:" + (h - 52) + "px;bottom:auto}";
     einpassen();
@@ -1742,7 +1758,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 14:18";
+  var FASSUNG = "25.12.2026 14:26";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1838,7 +1854,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   }
 
   /* ---------- Einstellungen: Änderungen sind sofort zu sehen ---------- */
-  var TEXTE = ["titel", "schrift", "witz", "bg", "text", "akzent"], ZAHLEN = ["deck", "groesse", "nacht", "takt", "hell", "hellnacht", "dunkel", "sparhell"],
+  var TEXTE = ["titel", "schrift", "witz", "bg", "text", "akzent", "tkey", "sorte"], ZAHLEN = ["deck", "groesse", "nacht", "takt", "hell", "hellnacht", "dunkel", "sparhell", "umkreis"],
     HAKEN = ["schnee", "tausch", "prognose", "tipp", "sonne", "mond", "kw", "feiertag", "plan"];
   SCHEMATA.concat([["Eigene Farben"]]).forEach(function (x, i) { var o = neu("option", "", x[0]); o.value = i; $("e-schema").appendChild(o); });
   function fuellen() {
@@ -2073,6 +2089,53 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     x.onerror = x.ontimeout = function () { aus("netz"); };
     try { x.send(); } catch (e) { aus(e); }
   }
+  /* ---------- Spritpreise von Tankerkönig (Daten der Markttransparenzstelle) ---------- */
+  var SORTEN = { e5: "Super E5", e10: "Super E10", diesel: "Diesel" }, spritZeit = 0;
+  function preis3(p) { var t = p.toFixed(3).replace(".", ","); return t.slice(0, -1) + "<sup>" + t.slice(-1) + "</sup>"; }
+  function zeigeSprit() {
+    var el = $("sprit"), d = lies("sprit"), h = document.documentElement, an = !!(D.tkey && d && d.liste);
+    el.style.display = an ? "block" : "none";
+    h.className = h.className.replace(/\s*\bmitsprit\b/g, "") + (an ? " mitsprit" : "");
+    if (!an) return;
+    var best = bester(d.liste);
+    $("spritpreis").innerHTML = best ? preis3(best[D.sorte]) : "–";
+  }
+  function bester(liste) {
+    return liste.filter(function (x) { return x.isOpen && typeof x[D.sorte] === "number" && x[D.sorte] > 0; })
+      .sort(function (a, b) { return a[D.sorte] - b[D.sorte]; })[0];
+  }
+  function ladeSprit(sofort) {
+    if (!D.tkey || !/^[0-9a-f-]{36}$/i.test(D.tkey) || !D.lat) { zeigeSprit(); return; }
+    if (!sofort && (istDunkel() || Date.now() - spritZeit < 15 * 60000)) return;
+    spritZeit = Date.now();
+    holeJson("https://creativecommons.tankerkoenig.de/json/list.php?lat=" + D.lat + "&lng=" + D.lon + "&rad=" + (D.umkreis || 5) + "&type=all&apikey=" + D.tkey, function (j) {
+      if (j && j.ok) { merke("sprit", { zeit: Date.now(), liste: j.stations || [] }); zeigeSprit(); if ($("ftitel").textContent === "Spritpreise" && $("fenster").style.display === "block") spritFenster(); }
+    }, function () {});
+  }
+  function spritFenster() {
+    var d = lies("sprit") || {}, el = $("stunden"), liste = d.liste || [], best = bester(liste);
+    text("ftitel", "Spritpreise");
+    text("finfo", "Tankstellen im Umkreis von " + (D.umkreis || 5) + " km um " + (D.ort || "deinen Ort") + (d.zeit ? ", Stand " + uhr(d.zeit) : "") + ". Daten: Tankerkönig / MTS-K (CC BY 4.0).");
+    leeren(el);
+    if (best) {
+      var t = neu("div", "tankbest");
+      t.innerHTML = "Günstigster " + SORTEN[D.sorte] + ": <b>" + preis3(best[D.sorte]) + " €</b><br>" + (best.brand || best.name) + ", " + [best.street, best.houseNumber].join(" ").trim() + ", " + best.dist.toFixed(1).replace(".", ",") + " km";
+      el.appendChild(t);
+    }
+    el.appendChild(neu("div", "laden", "Alle Tankstellen, nach " + SORTEN[D.sorte] + " sortiert"));
+    liste.slice().sort(function (a, b) { return (b.isOpen - a.isOpen) || ((a[D.sorte] || 99) - (b[D.sorte] || 99)); }).slice(0, 15).forEach(function (x) {
+      var z = neu("div", "angebot" + (x.isOpen ? "" : " zu")), b = neu("b", "");
+      b.innerHTML = typeof x[D.sorte] === "number" && x[D.sorte] > 0 ? preis3(x[D.sorte]) + " €" : "–";
+      z.appendChild(b); z.appendChild(document.createTextNode((x.brand || x.name) + " "));
+      var andere = ["diesel", "e5", "e10"].filter(function (k) { return k !== D.sorte && typeof x[k] === "number" && x[k] > 0; })
+        .map(function (k) { return SORTEN[k] + " " + x[k].toFixed(3).replace(".", ","); }).join(" · ");
+      z.appendChild(neu("small", "", x.dist.toFixed(1).replace(".", ",") + " km" + (x.isOpen ? "" : ", geschlossen") + (andere ? " · " + andere : "")));
+      el.appendChild(z);
+    });
+    if (!liste.length) el.appendChild(neu("p", "", D.tkey ? "Noch keine Daten. Einen Moment, die Preise werden geholt." : "Bitte im Zahnrad unter „Spritpreise“ den Tankerkönig-Schlüssel eintragen."));
+    fensterZeigen();
+  }
+  $("sprit").onclick = function () { spritFenster(); ladeSprit(true); };
   var wetterHolt = false;
   function ladeWetter() {
     if (!D.lat || wetterHolt) { if (!D.lat) text("wetterinfo", "Für das Wetter bitte im Zahnrad unter „Ort“ die Postleitzahl eintragen."); return; }
@@ -2133,6 +2196,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   var w0 = lies("wetter"), l0 = lies("liste");
   if (w0) wetter = w0;
   messen(true); gestalten(); takt();
+  setTimeout(function () { zeigeSprit(); ladeSprit(); }, 3000); setInterval(ladeSprit, 5 * 60000 + Math.floor(Math.random() * 60000));
   ladeWetter(); setInterval(function () { if (istDunkel()) wetterOffen = true; else ladeWetter(); }, 20 * 60 * 1000);   // während der dunklen Uhr erst beim Aufwecken
   if (w0) { try { zeigeWetter(w0); } catch (e) {} }
   if (l0) { artikel = l0.liste; zeigeListe(); }
