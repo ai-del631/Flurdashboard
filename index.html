@@ -131,6 +131,9 @@ html.ruhe #regen, html.ruhe #regen i, html.ruhe #schnee i { -webkit-animation-pl
 #fassung { position: fixed; top: 2px; right: 6px; font-size: 10px; line-height: 1; opacity: .4; pointer-events: none; z-index: 800; font-family: sans-serif; }
 #spar { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 850; background: #000; color: #fff; text-align: center; cursor: pointer; }
 #spar b { display: block; margin-top: 30vh; font-size: 2.4rem; line-height: 1; font-weight: 300; color: #fff; }
+/* Zwei Zierbalken ganz oben und ganz unten am Rand, in der Farbe des Fully-Hinweises; sie berühren dessen Schrift nicht */
+#spar:before, #spar:after { content: ""; position: absolute; left: 0; right: 0; height: 4px; background: #d5a798; opacity: .8; }
+#spar:before { top: 0; } #spar:after { bottom: 0; }
 #spar i { position: absolute; top: 0.12rem; right: 0.2rem; font-style: normal; font-size: 0.2rem; color: #9aa3ad; }
 #spar small { display: block; margin-top: 0.2rem; font-size: 0.36rem; color: #9aa3ad; }
 #dimmer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #000; opacity: 0; pointer-events: none; z-index: 900; }
@@ -250,12 +253,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:10</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:18</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 13:10 Uhr</small>
+  <small>Fassung vom 25.12.2026 13:18 Uhr</small>
   <button id="speichern">Fertig</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1565,7 +1568,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 13:10";
+  var FASSUNG = "25.12.2026 13:18";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
