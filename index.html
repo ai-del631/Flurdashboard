@@ -251,12 +251,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:27</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:32</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 13:27 Uhr</small>
+  <small>Fassung vom 25.12.2026 13:32 Uhr</small>
   <button id="speichern">Fertig</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1474,6 +1474,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   function sparZeigen() {
     var warte = (D.dunkel || 0) * 1000, d = new Date();
     var an = warte > 0 && Date.now() - beruehrt >= warte && $("dialog").style.display !== "block";
+    if (an && $("fenster").style.display === "block") { if (hoert) hoert.abort(); clearTimeout(schliesser); $("fenster").style.display = "none"; }   // offene Fenster vorher schließen
     if (an) {
       text("sparzeit", zwei(d.getHours()) + ":" + zwei(d.getMinutes()));
       text("sparakku", akku !== null ? "Akku " + akku + " %" + (akkuLaedt ? " (lädt)" : "") : "");
@@ -1571,7 +1572,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 13:27";
+  var FASSUNG = "25.12.2026 13:32";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
