@@ -65,7 +65,8 @@ html.hoch #seite { display: block; height: auto; }
 .angebot small { opacity: .65; }
 .angebot { cursor: pointer; }
 .angebot i { display: block; font-style: normal; font-size: 0.22rem; color: #7fd18b; }
-.angebot.drauf { opacity: .55; }
+.angebot.drauf { color: #3fae5a; font-weight: 700; }
+.angebot.drauf small.schon { font-weight: 400; color: #3fae5a; opacity: 1; }
 .angebot i.uvp { color: inherit; opacity: .55; }
 #ladenfix { display: none; position: fixed; top: 0; z-index: 5; margin: 0; box-sizing: border-box; box-shadow: 0 0.05rem 0.15rem rgba(0,0,0,.4); }
 .laden { display: block; font-size: 0.3rem; font-weight: 700; margin: 0.16rem -0.3rem 0; padding: 0.08rem 0.3rem; text-align: left; border-bottom: 2px solid rgba(128,128,128,.5); }
@@ -251,12 +252,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 14:01</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 14:04</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 14:01 Uhr</small>
+  <small>Fassung vom 25.12.2026 14:04 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -909,12 +910,14 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     if (alterTage >= 1 || (ang && ang.fehler)) el.appendChild(neu("div", "laden warnung", "Achtung: " + (alterTage >= 1 ? "Die Angebote sind " + alterTage + (alterTage === 1 ? " Tag" : " Tage") + " alt. " : "") + (ang && ang.fehler ? "kaufDA war zuletzt nicht erreichbar." : "Bitte neu holen.")));
     // Eine Zeile pro Angebot; Antippen trägt es in Bring ein, z. B. „Haltbare Milch (Lidl)“
     function zeile(wo, o, laden, treffer, mitLaden) {
-      var z = neu("div", "angebot" + (treffer ? " treffer" : "")), b = neu("b", "", o.p), hinweis = neu("i", "", "");
+      var schon = imKorb[(voll(o) + " (" + laden + ")").toLowerCase()];   // schon aus diesem Fenster in Bring eingetragen
+      var z = neu("div", "angebot" + (schon ? " drauf" : treffer ? " treffer" : "")), b = neu("b", "", o.p), hinweis = neu("i", "", "");
       if (o.spar) b.appendChild(neu("i", o.uvp ? "uvp" : "", "−" + o.spar + " (−" + o.proz + " %" + (o.uvp ? " ggü. UVP" : "") + ")"));
       z.appendChild(b);
       z.appendChild(document.createTextNode(voll(o)));
       if (mitLaden) { z.appendChild(document.createTextNode(" ")); z.appendChild(neu("small", "", laden)); }
       if (o.alt) { z.appendChild(document.createTextNode(" ")); z.appendChild(neu("small", "", (o.uvp ? "UVP " : "statt ") + o.alt)); }
+      if (schon) { z.appendChild(document.createTextNode(" ")); z.appendChild(neu("small", "schon", "(bereits in der Bring-Liste)")); }
       z.appendChild(hinweis);
       z.onclick = function () {
         if (z.className.indexOf("drauf") >= 0) return;
@@ -922,14 +925,16 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
         var name = voll(o) + " (" + laden + ")";
         hinweis.textContent = "wird eingetragen …";
         lade(null, { name: name, info: o.p, fertig: function (ok) {
-          hinweis.textContent = ok ? "✓ steht auf der Bring-Liste" : "Eintragen hat nicht geklappt, bitte noch einmal tippen.";
-          if (ok) z.className += " drauf";
+          hinweis.textContent = ok ? "" : "Eintragen hat nicht geklappt, bitte noch einmal tippen.";
+          if (ok) { z.className = "angebot drauf"; z.insertBefore(neu("small", "schon", " (bereits in der Bring-Liste)"), hinweis); }
         } });
         fensterWach();
       };
       wo.appendChild(z);
     }
     if (mitDaten) {
+      var imKorb = {};
+      a.forEach(function (art) { imKorb[String(art.name).toLowerCase()] = 1; });
       a = a.filter(function (art) { return !ausAngebot(art.name); });   // aus dem Angebot eingetragene Artikel nicht noch einmal abgleichen
       laeden.forEach(function (x) {
         if (!x.angebote || !x.angebote.length) return;
@@ -1586,7 +1591,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 14:01";
+  var FASSUNG = "25.12.2026 14:04";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
