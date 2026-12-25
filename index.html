@@ -58,6 +58,7 @@ html.hoch #seite { display: block; height: auto; }
 .satz small { display: block; font-size: 0.23rem; opacity: .7; }
 .satz b { font-weight: 400; font-size: 0.32rem; }
 #korb { padding: 0.08rem; margin: -0.08rem; }
+#spass { cursor: pointer; }
 #fakt { font-size: 1em; margin-top: 0.06rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; cursor: pointer; }
 .angebot { font-size: 0.28rem; padding: 0.06rem 0; border-bottom: 1px solid rgba(128,128,128,.25); text-align: left; overflow: hidden; }
 .angebot b { float: right; font-weight: 400; margin-left: 0.15rem; white-space: nowrap; }
@@ -252,12 +253,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 14:16</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 14:18</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 14:16 Uhr</small>
+  <small>Fassung vom 25.12.2026 14:18 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1000,11 +1001,28 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     el.appendChild(neu("b", "", "Schon gewusst?: "));
     el.appendChild(document.createTextNode(faktText));
   }
-  $("fakt").onclick = function () {
-    text("ftitel", "Schon gewusst?");
-    text("finfo", lies("fakten") && lies("fakten").length ? "Quelle: Wikipedia" : "");
-    leeren($("stunden")); $("stunden").appendChild(neu("p", "", faktText)); fensterZeigen();
-  };
+  // Witz, „Schon gewusst?“ und gute Nachrichten in einem Fenster
+  function gutesFenster() {
+    var el = $("stunden"), n = lies("news") || {}, liste = n.liste || [];
+    text("ftitel", "Gute Laune");
+    text("finfo", "Fakten von Wikipedia, Nachrichten von Utopia Good News und Positive News.");
+    leeren(el);
+    if (D.witz && $("spass").textContent) { el.appendChild(neu("div", "laden", D.witz === "stunde" ? "Witz der Stunde" : "Witz des Tages")); el.appendChild(neu("p", "", $("spass").textContent.replace(/^Witz de[rs] (Stunde|Tages): /, ""))); }
+    el.appendChild(neu("div", "laden", "Schon gewusst?"));
+    el.appendChild(neu("p", "", faktText));
+    el.appendChild(neu("div", "laden", "Gute Nachrichten aus aller Welt"));
+    if (!liste.length) el.appendChild(neu("p", "", "Noch keine Nachrichten geladen. Dafür braucht es das Google-Skript ab Version 11."));
+    liste.slice(0, 15).forEach(function (x) {
+      var z = neu("div", "satz");
+      z.appendChild(neu("b", "", x.t));
+      if (x.x) z.appendChild(neu("small", "", x.x));
+      z.appendChild(neu("small", "", x.q + (x.d ? ", " + uhr(x.d).split(" ")[0] : "")));
+      el.appendChild(z);
+    });
+    fensterZeigen();
+  }
+  $("fakt").onclick = gutesFenster;
+  $("spass").onclick = gutesFenster;
   /* ---------- Angebote: Antippen des Einkaufswagens. Marktguru hat keine offene Schnittstelle, darum Links. ---------- */
   /* Ein Fenster für alles rund ums Einkaufen: Angebote am eigenen Ort (MeinProspekt) und die Alexa-Sätze.
      Es gibt keine offene Schnittstelle für Angebote, darum öffnen die Knöpfe die Seiten von MeinProspekt. */
@@ -1724,7 +1742,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 14:16";
+  var FASSUNG = "25.12.2026 14:18";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1764,6 +1782,8 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       text("listeninfo", "Der Link passt nicht. Er muss mit https://script.google.com beginnen und „/exec?key=“ enthalten.");
       return;
     }
+    var nw = lies("news"), mitNews = !nw || Date.now() - (nw.zeit || 0) > 3 * 3600e3 || (nw.format || 0) < skript;
+    if (mitNews) merke("news", { zeit: Date.now(), format: skript, liste: nw && nw.liste || [] });
     var stadt = kaufdaOrt(D.ort), alt = lies("angebote");
     var mitAngeboten = stadt && (!alt || alt.stadt !== stadt || Date.now() - (alt.abgefragt || 0) > 3 * 3600e3 || (alt.format || 0) < skript || angeboteJetzt);   // neues Skript oder Knopf: sofort neu holen
     if (mitAngeboten) angeboteJetzt = false;
@@ -1788,6 +1808,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     var frist = setTimeout(function () { fehler(); }, 40000);
     window[name] = function (r) {
       if (fertig) return;
+      if (r && r.news && r.news.length) merke("news", { zeit: Date.now(), format: r.version || 1, liste: r.news });
       if (r && r.angebote && r.angebote.laeden) {
         var vorher = lies("angebote"), leer = !r.angebote.laeden.some(function (l) { return l.angebote && l.angebote.length; });
         if (leer && vorher && vorher.stadt === r.angebote.stadt && vorher.laeden && vorher.laeden.some(function (l) { return l.angebote && l.angebote.length; })) {
@@ -1812,7 +1833,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     };
     s.onerror = function () { fehler(); };
     s.onload = function () { setTimeout(function () { fehler("Unerwartete Antwort vom Google-Skript."); }, 500); };
-    s.src = cfg.link + "&cb=" + name + (ab ? "&ab=" + encodeURIComponent(ab.id) + "&uuid=" + encodeURIComponent(ab.uuid) : "") + (neuer ? "&neu=" + encodeURIComponent(neuer.name) + "&info=" + encodeURIComponent(neuer.info) : "") + (mitAngeboten ? "&angebote=1&stadt=" + encodeURIComponent(stadt) : "") + (akku !== null ? "&akku=" + akku + "&laedt=" + (akkuLaedt ? 1 : 0) : "") + "&_=" + Date.now();
+    s.src = cfg.link + "&cb=" + name + (ab ? "&ab=" + encodeURIComponent(ab.id) + "&uuid=" + encodeURIComponent(ab.uuid) : "") + (neuer ? "&neu=" + encodeURIComponent(neuer.name) + "&info=" + encodeURIComponent(neuer.info) : "") + (mitAngeboten ? "&angebote=1&stadt=" + encodeURIComponent(stadt) : "") + (mitNews ? "&news=1" : "") + (akku !== null ? "&akku=" + akku + "&laedt=" + (akkuLaedt ? 1 : 0) : "") + "&_=" + Date.now();
     document.body.appendChild(s);
   }
 
