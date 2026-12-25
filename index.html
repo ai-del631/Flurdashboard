@@ -252,12 +252,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 14:08</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 14:12</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 14:08 Uhr</small>
+  <small>Fassung vom 25.12.2026 14:12 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -930,11 +930,49 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     "Was ist grün und kann fliegen? Ein Frosch im Flugzeug.",
     "Warum hat der Besen verschlafen? Er hat die ganze Nacht gekehrt.",
     "Was sagt die Null zur Acht? Schicker Gürtel!",
-    "Warum ist das Mathebuch traurig? Es hat zu viele Probleme."
+    "Warum ist das Mathebuch traurig? Es hat zu viele Probleme.",
+    "Was ist grün und rennt durch den Wald? Ein Rudel Gurken.",
+    "Was ist weiß und springt im Wald herum? Ein Springkäse.",
+    "Warum fliegen Vögel im Winter in den Süden? Weil es zu weit zum Laufen wäre.",
+    "Was ist rot und hüpft? Eine Tomate auf dem Trampolin.",
+    "Was sitzt im Dschungel und schummelt? Ein Mogli.",
+    "Was ist ein Geist im Kühlschrank? Ein Gespenst mit Gänsehaut.",
+    "Was hat zwei Flügel und kann nicht fliegen? Ein halbes Flugzeug.",
+    "Was ist grün und braucht Brille? Ein kurzsichtiger Frosch.",
+    "Wie nennt man einen schlafenden Stier? Bulldozer.",
+    "Was macht ein Krokodil im Restaurant? Es bestellt den Kellner.",
+    "Was isst ein Vampir am liebsten zum Nachtisch? Blutorangen.",
+    "Wie nennt man einen Ritter, der immer friert? Sir Zitter.",
+    "Was ist grün, glücklich und hüpft? Ein Frosch mit Lottogewinn.",
+    "Wie fängt man einen Eisbären? Man schlägt ein Loch ins Eis und legt Erbsen drumherum. Wenn der Bär eine Erbse holt, tritt man ihm in die Eisbärbse.",
+    "Was ist das Lieblingsessen von Gespenstern? Buh-letten.",
+    "Was sagt der Spiegel am Morgen? Jetzt guck nicht so, ich kann da auch nichts dafür.",
+    "Wie nennt man ein Kaninchen im Fitnessstudio? Pumpernickel.",
+    "Was ist schwarz-weiß und rot? Ein Zebra mit Sonnenbrand.",
+    "Was ist ein Pinguin ohne Frack? Nackt.",
+    "Wo wohnt die Katze? Im Katzalog.",
+    "Was ist ein Tannenbaum im Januar? Arbeitslos.",
+    "Warum nimmt der Lehrer eine Leiter mit in die Schule? Damit die Schüler auf eine höhere Schule kommen.",
+    "Was ist dick, rund und fliegt durchs Wohnzimmer? Ein Luftballon mit Selbstvertrauen.",
+    "Was haben ein Ei und ein Witz gemeinsam? Man muss sie beide aufschlagen, damit es was wird.",
+    "Was macht ein Mathematiker, wenn ihm kalt ist? Er setzt sich in die Ecke, da sind es 90 Grad.",
+    "Was ist ein Laptop im Wasser? Ein Seelaptop.",
+    "Warum können Elefanten nicht Fahrrad fahren? Weil sie keinen Daumen zum Klingeln haben.",
+    "Was ist ein Wurm im Apfel? Ein Feinschmecker.",
+    "Was ist der beste Platz für einen Vulkan? Im Hot-Spot.",
+    "Warum trägt der Golfer zwei Hosen? Falls er ein Loch in einem macht.",
+    "Was sagt der Ozean zum Strand? Nichts, er winkt nur.",
+    "Was ist grün und hat zwei Räder? Ein Laubfrosch auf dem Fahrrad.",
+    "Was macht ein Astronaut am Computer? Er drückt die Space-Taste.",
+    "Was sagt eine Wand zur anderen? Wir treffen uns an der Ecke.",
+    "Warum hat der Computer kalt? Weil er seine Fenster offen gelassen hat.",
+    "Was ist ein Schaf, das Karate kann? Ein Lamm-Kämpfer.",
+    "Was hat 100 Beine und kann nicht laufen? 50 Paar Hosen.",
+    "Was ist grün und blinkt? Eine Gurke mit Blinker."
   ];
   function zeigeWitz(d) {                    // Schrittweite 7, damit ähnliche nicht hintereinander kommen
     var n = tagNr(d) * (D.witz === "stunde" ? 24 : 1) + (D.witz === "stunde" ? d.getHours() : 0);
-    var w = D.witz ? WITZE[n * 7 % WITZE.length] : "", el = $("spass");
+    var pool = WITZE.concat(lies("witzeNeu") || []), w = D.witz ? pool[n * 7 % pool.length] : "", el = $("spass");
     if (el.getAttribute("data-w") !== w + D.witz) {
       el.setAttribute("data-w", w + D.witz); leeren(el);
       if (w) { el.appendChild(neu("b", "", D.witz === "stunde" ? "Witz der Stunde: " : "Witz des Tages: ")); el.appendChild(document.createTextNode(w)); }
@@ -1686,7 +1724,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 14:08";
+  var FASSUNG = "25.12.2026 14:12";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1698,6 +1736,23 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     try { x.send(); } catch (e) {}
   }
   setTimeout(pruefeFassung, 30000); setInterval(pruefeFassung, 600000);
+  /* Neue Witze: einmal am Tag bis zu 10 deutsche Witze von JokeAPI (frei, ohne Konto), nur jugendfreie */
+  function witzeHolen() {
+    var heute = new Date().toDateString();
+    if (lies("witzeTag") === heute || !/^https?:/.test(location.protocol)) return;
+    merke("witzeTag", heute);
+    holeJson("https://v2.jokeapi.dev/joke/Any?lang=de&safe-mode&blacklistFlags=nsfw,religious,political,racist,sexist,explicit&amount=10", function (j) {
+      var alt = lies("witzeNeu") || [], neu = 0;
+      (j.jokes || []).forEach(function (x) {
+        if (!x.safe) return;
+        var t = x.type === "twopart" ? x.setup + " " + x.delivery : x.joke;
+        t = String(t || "").replace(/\s+/g, " ").trim();
+        if (t && t.length < 220 && alt.indexOf(t) < 0 && WITZE.indexOf(t) < 0) { alt.push(t); neu++; }
+      });
+      if (neu) merke("witzeNeu", alt.slice(-300));
+    }, function () {});
+  }
+  setTimeout(witzeHolen, 20000); setInterval(witzeHolen, 6 * 3600e3);
   var angeboteJetzt = false, zuletztGefragt = 0;
   function angeboteHolen() { angeboteJetzt = true; lade(); }
   function lade(ab, neuer) {
