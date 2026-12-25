@@ -148,6 +148,10 @@ html.nuruhr #rahmen, html.nuruhr #zahnrad, html.nuruhr #fassung, html.nuruhr #sp
 #spar b { display: block; margin-top: 30vh; font-size: 2.4rem; line-height: 1; font-weight: 300; color: #fff; }
 #spar i { position: absolute; top: 0.12rem; right: 0.2rem; font-style: normal; font-size: 0.2rem; color: #dfe4e9; }
 #spar small { display: block; margin-top: 0.2rem; font-size: 0.4rem; color: #fff; }
+#sparmuell { margin-top: 0.22rem; opacity: .8; }
+#sparmuell .tonne { display: inline-block; margin: 0 0.07rem; font-size: 0; }
+#sparmuell .tonne svg { width: 0.3rem; height: 0.36rem; margin: 0; }
+#sparmuell small { display: none; }
 #dimmer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #000; opacity: 0; pointer-events: none; z-index: 900; }
 #schnee { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; z-index: -1; }
 #schnee i { position: absolute; top: 0; border-radius: 50%; background: #fff; }
@@ -266,13 +270,13 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 </div>
 
 <div id="sprit" aria-label="Spritpreise"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h9a1 1 0 0 1 1 1v8h1a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3 3c.2.2.3.5.3.7v8.5a3 3 0 0 1-6 0V14h-1v7H3V4a1 1 0 0 1 1-1zm1 2v5h7V5H5z"/></svg><span id="spritpreis"></span></div>
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 16:02</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 16:06</span></div>
 <div id="dimmer"></div>
 <div id="notaus"></div>
-<div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
+<div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small><div id="sparmuell"></div></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 16:02 Uhr</small>
+  <small>Fassung vom 25.12.2026 16:06 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1694,6 +1698,17 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   $("notaus").onclick = notTipp;
   function sparAktiv() { return !!sparGrund; }
   // Nach einer Weile ohne Berührung nur noch die Uhr: weiß auf Schwarz
+  // Am Tag vor der Leerung zeigt die Ruhe-Ansicht kleine Tonnen (am Abholtag selbst nicht mehr)
+  var muellStand = null;
+  function sparMuell(d) {
+    var h = tagNr(d), was = sammle(d, 1).filter(function (e) { return e[2] === "Müllabfuhr" && tagNr(e[0]) - h === 1; }).map(function (e) { return e[1].replace(/ \(geschätzt\)$/, ""); }).join(" + ");
+    if (was === muellStand) return;
+    muellStand = was;
+    var el = $("sparmuell"); leeren(el);
+    if (!was) return;
+    beschrifte(el, was, true);
+    [].forEach.call(el.querySelectorAll(".tonne"), function (w) { if (!w.querySelector("svg")) w.style.fontSize = "0.22rem"; });
+  }
   function sparZeigen() {
     if (notstrom) return;
     var warte = (D.dunkel || 0) * 1000, d = new Date();
@@ -1703,6 +1718,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       text("sparzeit", zwei(d.getHours()) + ":" + zwei(d.getMinutes()));
       text("sparakku", akku !== null ? "Akku " + akku + " %" + (akkuLaedt ? " (lädt)" : "") : "");
       text("spartext", TAGE[d.getDay()] + ", " + d.getDate() + ". " + MONATE[d.getMonth()]);
+      sparMuell(d);
     }
     if ($("spar").style.display !== (an ? "block" : "none")) {
       $("spar").style.display = an ? "block" : "none";
@@ -1807,7 +1823,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 16:02";
+  var FASSUNG = "25.12.2026 16:06";
   function pruefeFassung() {
     if (notstrom || !/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
