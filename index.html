@@ -251,12 +251,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:24</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 13:27</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 13:24 Uhr</small>
+  <small>Fassung vom 25.12.2026 13:27 Uhr</small>
   <button id="speichern">Fertig</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1571,7 +1571,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 13:24";
+  var FASSUNG = "25.12.2026 13:27";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1935,9 +1935,11 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   }
   // Die Uhr zeigt nur Minuten: einmal pro Minute aufwachen statt jede Sekunde
   function takt() { tick(); sparZeigen(); akkuMerken(); setTimeout(takt, 60200 - Date.now() % 60000); }
+  // Zuletzt bekanntes Wetter schon vor dem ersten Zeichnen setzen: so erscheint sofort das richtige Bild statt erst eines anderen
+  var w0 = lies("wetter"), l0 = lies("liste");
+  if (w0) wetter = w0;
   messen(true); gestalten(); takt();
   ladeWetter(); setInterval(function () { if (istDunkel()) wetterOffen = true; else ladeWetter(); }, 20 * 60 * 1000);   // während der dunklen Uhr erst beim Aufwecken
-  var w0 = lies("wetter"), l0 = lies("liste");
   if (w0) { try { zeigeWetter(w0); } catch (e) {} }
   if (l0) { artikel = l0.liste; zeigeListe(); }
   // Bring und Wetter: jede Minute, nachts (0 bis 6 Uhr) nur alle 10 Minuten
