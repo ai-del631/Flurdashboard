@@ -125,6 +125,8 @@ html.hoch #seite { display: block; height: auto; }
 @keyframes guss { from { transform: translate3d(0,0,0); } to { transform: translate3d(-40px,320px,0); } }
 /* Strom sparen: Schnee und Regen stehen still und laufen nur kurz nach einer Berührung und alle 10 Minuten */
 html.ruhe #regen, html.ruhe #regen i, html.ruhe #schnee i { -webkit-animation-play-state: paused !important; animation-play-state: paused !important; }
+#akku { pointer-events: auto; cursor: pointer; padding: 10px 6px; margin: -10px -6px; }
+#akkubild rect.laedt { fill: rgba(127,209,139,.18); }
 #fassung { position: fixed; top: 2px; right: 6px; font-size: 10px; line-height: 1; opacity: .4; pointer-events: none; z-index: 800; font-family: sans-serif; }
 #spar { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 950; background: #000; color: #555; text-align: center; font-family: sans-serif; cursor: pointer; }
 #spar b { display: block; margin-top: 38vh; font-size: 1.2rem; font-weight: 400; color: #444; }
@@ -246,12 +248,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:31</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:33</span></div>
 <div id="dimmer"></div>
 <div id="spar"><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 12:31 Uhr</small>
+  <small>Fassung vom 25.12.2026 12:33 Uhr</small>
   <button id="speichern">Fertig</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1441,8 +1443,8 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   /* ---------- Daten vom Google-Skript ---------- */
   var lauf = 0, neueste = 0;
   /* Sparmodus: unter 30 % Akku ohne Strom wird der Bildschirm schwarz (Antippen zeigt alles eine Minute) */
-  var sparGrund = "", sparTest = 0, sparWach = 0, akku = null;
-  function akkuStand(stand, laedt) { akku = Math.round(stand); sparGrund = stand < 30 && !laedt ? "Akku " + akku + " %" : ""; sparZeigen(); }
+  var sparGrund = "", sparTest = 0, sparWach = 0, akku = null, akkuLaedt = false;
+  function akkuStand(stand, laedt) { akku = Math.round(stand); akkuLaedt = !!laedt; sparGrund = stand < 30 && !laedt ? "Akku " + akku + " %" : ""; sparZeigen(); }
   function sparAktiv() { return !!sparGrund || Date.now() < sparTest; }
   function sparZeigen() {
     var an = sparAktiv() && Date.now() > sparWach && $("dialog").style.display !== "block", d = new Date();
@@ -1457,6 +1459,44 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     sparTest = Date.now() + 60000; sparWach = 0; dialog(false);
     sparZeigen(); setTimeout(sparZeigen, 60500);
   };
+  /* Akku-Verlauf: alle 5 Minuten ein Messpunkt [Minute seit 1970, Prozent, lädt], 7 Tage auf diesem Tablet */
+  function akkuMerken() {
+    if (akku === null) return;
+    var m = Math.floor(Date.now() / 300000) * 5, log = lies("akkulog") || [];
+    if (log.length && log[log.length - 1][0] === m) return;
+    log.push([m, akku, akkuLaedt ? 1 : 0]);
+    while (log.length && log[0][0] < m - 7 * 1440) log.shift();
+    merke("akkulog", log);
+  }
+  function akkuFenster() {
+    var log = lies("akkulog") || [], el = $("stunden"), jetzt = Date.now() / 60000, von = jetzt - 48 * 60, i, x, y, pfad = "", rechts = "";
+    text("ftitel", "Akku" + (akku !== null ? " " + akku + " %" + (akkuLaedt ? ", lädt" : "") : ""));
+    text("finfo", log.length ? "Alle 5 Minuten gemessen, " + log.length + " Messungen seit " + uhr(log[0][0] * 60000) + ". Grün hinterlegt: am Ladekabel." : "Noch keine Messungen. Das Tablet misst alle 5 Minuten, sobald Fully den Akkustand liefert.");
+    leeren(el);
+    var svg = '<svg id="akkubild" viewBox="0 0 1000 340" preserveAspectRatio="none" aria-hidden="true">';
+    [0, 25, 50, 75, 100].forEach(function (p) { y = 20 + (100 - p) * 2.8; svg += '<line x1="40" x2="1000" y1="' + y + '" y2="' + y + '" stroke="rgba(128,128,128,.3)"/><text x="2" y="' + (y + 6) + '" font-size="18" style="text-anchor:start">' + p + '</text>'; });
+    for (i = 0; i <= 48; i += 6) { x = 40 + i / 48 * 960; var t = new Date((von + i * 60) * 60000); svg += '<text x="' + Math.min(x, 975) + '" y="338" font-size="18">' + zwei(t.getHours()) + ':00</text>'; }
+    log.forEach(function (p, k) {
+      if (p[0] < von) return;
+      x = 40 + (p[0] - von) / (48 * 60) * 960; y = 20 + (100 - p[1]) * 2.8;
+      if (p[2]) rechts += '<rect class="laedt" x="' + x.toFixed(1) + '" y="20" width="' + (960 / 576 + 0.5).toFixed(1) + '" height="280"/>';
+      pfad += (pfad && log[k - 1] && p[0] - log[k - 1][0] <= 15 ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+    });
+    svg += rechts + (pfad ? '<path d="' + pfad + '" fill="none" stroke="#ffc56e" stroke-width="3"/>' : "") + "</svg>";
+    var box = document.createElement("div"); box.innerHTML = svg; el.appendChild(box.firstChild);
+    // Trend der letzten 2 Stunden ohne Ladekabel
+    var neu2 = log.filter(function (p) { return p[0] >= jetzt - 120; });
+    if (neu2.length >= 6) {          // Ausgleichsgerade, damit einzelne Sprünge nicht täuschen
+      var sx = 0, sy = 0, sxx = 0, sxy = 0, n = neu2.length, b = neu2[n - 1];
+      neu2.forEach(function (p) { var t = (p[0] - b[0]) / 60; sx += t; sy += p[1]; sxx += t * t; sxy += t * p[1]; });
+      var proStunde = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1);
+      var satz = "Letzte 2 Stunden: " + (proStunde >= 0 ? "+" : "") + proStunde.toFixed(1).replace(".", ",") + " % pro Stunde.";
+      if (proStunde < -0.2 && b[1] > 0) { var leer = new Date((b[0] + b[1] / -proStunde * 60) * 60000); satz += " So hält der Akku bis etwa " + (leer.getDate() !== new Date().getDate() ? leer.getDate() + "." + (leer.getMonth() + 1) + ". " : "") + zwei(leer.getHours()) + ":" + zwei(leer.getMinutes()) + " Uhr."; }
+      el.appendChild(neu("p", "", satz));
+    }
+    fensterZeigen();
+  }
+  $("akku").onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); akkuFenster(); };
   /* Akkustand oben rechts, wenn der Browser ihn verrät */
   try {
     if (navigator.getBattery) navigator.getBattery().then(function (b) {
@@ -1476,7 +1516,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 12:31";
+  var FASSUNG = "25.12.2026 12:33";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1543,7 +1583,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     };
     s.onerror = function () { fehler(); };
     s.onload = function () { setTimeout(function () { fehler("Unerwartete Antwort vom Google-Skript."); }, 500); };
-    s.src = cfg.link + "&cb=" + name + (ab ? "&ab=" + encodeURIComponent(ab.id) + "&uuid=" + encodeURIComponent(ab.uuid) : "") + (neuer ? "&neu=" + encodeURIComponent(neuer.name) + "&info=" + encodeURIComponent(neuer.info) : "") + (mitAngeboten ? "&angebote=1&stadt=" + encodeURIComponent(stadt) : "") + "&_=" + Date.now();
+    s.src = cfg.link + "&cb=" + name + (ab ? "&ab=" + encodeURIComponent(ab.id) + "&uuid=" + encodeURIComponent(ab.uuid) : "") + (neuer ? "&neu=" + encodeURIComponent(neuer.name) + "&info=" + encodeURIComponent(neuer.info) : "") + (mitAngeboten ? "&angebote=1&stadt=" + encodeURIComponent(stadt) : "") + (akku !== null ? "&akku=" + akku + "&laedt=" + (akkuLaedt ? 1 : 0) : "") + "&_=" + Date.now();
     document.body.appendChild(s);
   }
 
@@ -1836,7 +1876,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   setInterval(function () { bewegen(20); }, 30 * 60 * 1000);   // Schnee und Regen nur kurz alle 30 Minuten
   bewegen(30);
   // Die Uhr zeigt nur Minuten: einmal pro Minute aufwachen statt jede Sekunde
-  function takt() { tick(); sparZeigen(); setTimeout(takt, 60200 - Date.now() % 60000); }
+  function takt() { tick(); sparZeigen(); akkuMerken(); setTimeout(takt, 60200 - Date.now() % 60000); }
   messen(true); gestalten(); takt();
   ladeWetter(); setInterval(ladeWetter, 20 * 60 * 1000);
   var w0 = lies("wetter"), l0 = lies("liste");
