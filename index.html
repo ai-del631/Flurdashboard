@@ -129,9 +129,9 @@ html.ruhe #regen, html.ruhe #regen i, html.ruhe #schnee i { -webkit-animation-pl
 #akku { pointer-events: auto; cursor: pointer; padding: 10px 6px; margin: -10px -6px; }
 #akkubild rect.laedt { fill: rgba(127,209,139,.18); }
 #fassung { position: fixed; top: 2px; right: 6px; font-size: 10px; line-height: 1; opacity: .4; pointer-events: none; z-index: 800; font-family: sans-serif; }
-#spar { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 950; background: #000; color: #555; text-align: center; font-family: sans-serif; cursor: pointer; }
-#spar b { display: block; margin-top: 38vh; font-size: 1.2rem; font-weight: 400; color: #444; }
-#spar small { display: block; margin-top: 0.15rem; font-size: 0.22rem; }
+#spar { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 850; background: #000; color: #fff; text-align: center; cursor: pointer; }
+#spar b { display: block; margin-top: 30vh; font-size: 2.4rem; line-height: 1; font-weight: 300; color: #fff; }
+#spar small { display: block; margin-top: 0.2rem; font-size: 0.36rem; color: #9aa3ad; }
 #dimmer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #000; opacity: 0; pointer-events: none; z-index: 900; }
 #schnee { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; z-index: -1; }
 #schnee i { position: absolute; top: 0; border-radius: 50%; background: #fff; }
@@ -249,12 +249,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:54</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:57</span></div>
 <div id="dimmer"></div>
 <div id="spar"><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 12:54 Uhr</small>
+  <small>Fassung vom 25.12.2026 12:57 Uhr</small>
   <button id="speichern">Fertig</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -307,8 +307,15 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     <option value="300">Alle 5 Minuten (spart am meisten)</option>
   </select>
   <button id="vollbild" class="zweit">Vollbild einschalten</button>
-  <button id="spartest" class="zweit">Sparmodus 1 Minute testen</button>
-  <small>Unter 30 % Akku ohne Ladekabel wird der Bildschirm schwarz und die Liste nur alle 5 Minuten abgefragt. Antippen zeigt alles für eine Minute. Braucht den Akkustand von Fully (JavaScript-Schnittstelle).</small>
+  <label for="e-dunkel">Nur Uhr auf Schwarz zeigen nach</label>
+  <select id="e-dunkel">
+    <option value="15">15 Sekunden ohne Berührung</option>
+    <option value="30">30 Sekunden</option>
+    <option value="60">1 Minute</option>
+    <option value="300">5 Minuten</option>
+    <option value="0">Nie</option>
+  </select>
+  <small>Antippen zeigt wieder alles. Unter 30 % Akku ohne Ladekabel wird die Liste außerdem nur alle 5 Minuten abgefragt.</small>
 
   </details>
   <details><summary>Anzeige</summary>
@@ -378,7 +385,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 
   var vorher = null;                       // Stand beim Öffnen der Einstellungen
   var STANDARD = { bg: "#14181d", text: "#ffffff", akzent: "#ffc56e", cover: "", schnee: true, foto: "", deck: 55, titel: "Bring-Einkaufsliste",
-    schrift: "", groesse: 100, tausch: false, nacht: 0, plz: "", ort: "", lat: 0, lon: 0, land: "", hell: 100, hellnacht: 45, takt: 60, prognose: true, tipp: true, sonne: true, mond: true, kw: true, feiertag: true, termine: [], countdown: { d: "", t: "" }, muell: [], muellAus: {}, plan: true, witz: "stunde" };
+    schrift: "", groesse: 100, tausch: false, nacht: 0, plz: "", ort: "", lat: 0, lon: 0, land: "", hell: 100, hellnacht: 45, takt: 60, dunkel: 15, prognose: true, tipp: true, sonne: true, mond: true, kw: true, feiertag: true, termine: [], countdown: { d: "", t: "" }, muell: [], muellAus: {}, plan: true, witz: "stunde" };
   function mitStandard(d) {
     var n = {}, k;
     for (k in STANDARD) n[k] = d && d[k] !== undefined ? d[k] : JSON.parse(JSON.stringify(STANDARD[k]));
@@ -1447,22 +1454,26 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   /* ---------- Daten vom Google-Skript ---------- */
   var lauf = 0, neueste = 0;
   /* Sparmodus: unter 30 % Akku ohne Strom wird der Bildschirm schwarz (Antippen zeigt alles eine Minute) */
-  var sparGrund = "", sparTest = 0, sparWach = 0, akku = null, akkuLaedt = false;
-  function akkuStand(stand, laedt) { akku = Math.round(stand); akkuLaedt = !!laedt; sparGrund = stand < 30 && !laedt ? "Akku " + akku + " %" : ""; sparZeigen(); }
-  function sparAktiv() { return !!sparGrund || Date.now() < sparTest; }
+  var sparGrund = "", akku = null, akkuLaedt = false, beruehrt = Date.now(), sparUhr = null;
+  function akkuStand(stand, laedt) { akku = Math.round(stand); akkuLaedt = !!laedt; sparGrund = stand < 30 && !laedt ? "Akku " + akku + " %" : ""; }
+  function sparAktiv() { return !!sparGrund; }
+  // Nach einer Weile ohne Berührung nur noch die Uhr: weiß auf Schwarz
   function sparZeigen() {
-    var an = sparAktiv() && Date.now() > sparWach && $("dialog").style.display !== "block", d = new Date();
+    var warte = (D.dunkel || 0) * 1000, d = new Date();
+    var an = warte > 0 && Date.now() - beruehrt >= warte && $("dialog").style.display !== "block";
     if (an) {
       text("sparzeit", zwei(d.getHours()) + ":" + zwei(d.getMinutes()));
-      text("spartext", (Date.now() < sparTest ? "Test: " : "") + "Sparmodus" + (sparGrund ? ", " + sparGrund : "") + ". Antippen zeigt alles für eine Minute.");
+      text("spartext", TAGE[d.getDay()] + ", " + d.getDate() + ". " + MONATE[d.getMonth()] + (sparGrund ? " · " + sparGrund : ""));
     }
-    $("spar").style.display = an ? "block" : "none";
+    if ($("spar").style.display !== (an ? "block" : "none")) $("spar").style.display = an ? "block" : "none";
+    clearTimeout(sparUhr);
+    if (!an && warte > 0) sparUhr = setTimeout(sparZeigen, beruehrt + warte - Date.now() + 200);
   }
-  $("spar").onclick = function () { sparWach = Date.now() + 60000; sparZeigen(); setTimeout(sparZeigen, 60500); };
-  $("spartest").onclick = function () {
-    sparTest = Date.now() + 60000; sparWach = 0; dialog(false);
-    sparZeigen(); setTimeout(sparZeigen, 60500);
-  };
+  function geweckt() { beruehrt = Date.now(); sparZeigen(); }
+  document.addEventListener("touchstart", geweckt, true);
+  document.addEventListener("mousedown", geweckt, true);
+  document.addEventListener("keydown", geweckt, true);
+  $("spar").onclick = geweckt;
   /* Akku-Verlauf: alle 5 Minuten ein Messpunkt [Minute seit 1970, Prozent, lädt], 7 Tage auf diesem Tablet */
   function akkuMerken() {
     if (akku === null) return;
@@ -1520,7 +1531,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 12:54";
+  var FASSUNG = "25.12.2026 12:57";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1592,7 +1603,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   }
 
   /* ---------- Einstellungen: Änderungen sind sofort zu sehen ---------- */
-  var TEXTE = ["titel", "schrift", "witz", "bg", "text", "akzent"], ZAHLEN = ["deck", "groesse", "nacht", "takt", "hell", "hellnacht"],
+  var TEXTE = ["titel", "schrift", "witz", "bg", "text", "akzent"], ZAHLEN = ["deck", "groesse", "nacht", "takt", "hell", "hellnacht", "dunkel"],
     HAKEN = ["schnee", "tausch", "prognose", "tipp", "sonne", "mond", "kw", "feiertag", "plan"];
   SCHEMATA.concat([["Eigene Farben"]]).forEach(function (x, i) { var o = neu("option", "", x[0]); o.value = i; $("e-schema").appendChild(o); });
   function fuellen() {
