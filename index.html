@@ -246,12 +246,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:27</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:29</span></div>
 <div id="dimmer"></div>
 <div id="spar"><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 12:27 Uhr</small>
+  <small>Fassung vom 25.12.2026 12:29 Uhr</small>
   <button id="speichern">Fertig</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -815,7 +815,11 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   ];
   function zeigeWitz(d) {                    // Schrittweite 7, damit ähnliche nicht hintereinander kommen
     var n = tagNr(d) * (D.witz === "stunde" ? 24 : 1) + (D.witz === "stunde" ? d.getHours() : 0);
-    text("spass", D.witz ? WITZE[n * 7 % WITZE.length] : "");
+    var w = D.witz ? WITZE[n * 7 % WITZE.length] : "", el = $("spass");
+    if (el.getAttribute("data-w") !== w + D.witz) {
+      el.setAttribute("data-w", w + D.witz); leeren(el);
+      if (w) { el.appendChild(neu("b", "", D.witz === "stunde" ? "Witz der Stunde: " : "Witz des Tages: ")); el.appendChild(document.createTextNode(w)); }
+    }
     $("spass").style.display = D.witz ? "" : "none";
     $("rahmen").className = "mitwitz";
     zeigeFakt(d);
@@ -836,7 +840,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     var w = lies("fakten"), f = w && w.length ? w : RESERVE;
     faktText = f[(tagNr(d) * 24 + d.getHours()) % f.length];
     var el = $("fakt"); leeren(el);
-    el.appendChild(neu("b", "", "Schon gewusst? "));
+    el.appendChild(neu("b", "", "Schon gewusst?: "));
     el.appendChild(document.createTextNode(faktText));
   }
   $("fakt").onclick = function () {
@@ -1472,7 +1476,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 12:27";
+  var FASSUNG = "25.12.2026 12:29";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1732,6 +1736,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     var leer = ["zeit", "tag", "datum", "jetzt", "prognose", "wetterinfo", "liste", "listeninfo", "meldung", "termine", "titel", "farben", "masse", "e-schema", "kontrast", "muellinfo", "spass", "fakt", "countdowninfo", "terminliste", "ftitel", "finfo", "stunden", "kacheln", "mehr", "schnee", "regen"];
     for (i = 0; i < leer.length; i++) k.querySelector("#" + leer[i]).innerHTML = "";
     ["dialog", "zahnrad", "hinter", "rahmen", "witz", "seite", "prognose", "fotowahl", "schneewahl", "eigene", "abbrechen", "fenster", "rollen"].forEach(function (x) { k.querySelector("#" + x).removeAttribute("style"); });
+    k.querySelector("#spass").removeAttribute("data-w");
     k.querySelector("#schnee").removeAttribute("data-menge"); k.querySelector("#regen").removeAttribute("data-art");
     var auf = k.querySelectorAll("details[open]");
     for (i = 0; i < auf.length; i++) auf[i].removeAttribute("open");
