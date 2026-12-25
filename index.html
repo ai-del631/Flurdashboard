@@ -252,12 +252,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 14:14</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 14:16</span></div>
 <div id="dimmer"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 14:14 Uhr</small>
+  <small>Fassung vom 25.12.2026 14:16 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1724,7 +1724,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 14:14";
+  var FASSUNG = "25.12.2026 14:16";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1741,15 +1741,19 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     var heute = new Date().toDateString();
     if (lies("witzeTag") === heute || !/^https?:/.test(location.protocol)) return;
     merke("witzeTag", heute);
-    holeJson("https://v2.jokeapi.dev/joke/Any?lang=de&amount=10", function (j) {
-      var alt = lies("witzeNeu") || [], neu = 0;
-      (j.jokes || []).forEach(function (x) {
-        var t = x.type === "twopart" ? x.setup + " " + x.delivery : x.joke;
-        t = String(t || "").replace(/\s+/g, " ").trim();
-        if (t && t.length < 220 && alt.indexOf(t) < 0 && WITZE.indexOf(t) < 0) { alt.push(t); neu++; }
-      });
-      if (neu) merke("witzeNeu", alt.slice(-300));
-    }, function () {});
+    function holen(sprache) {
+      holeJson("https://v2.jokeapi.dev/joke/Any?lang=" + sprache + "&amount=10", function (j) {
+        var alt = lies("witzeNeu") || [], neu = 0;
+        (j.jokes || []).forEach(function (x) {
+          var t = x.type === "twopart" ? x.setup + " " + x.delivery : x.joke;
+          t = String(t || "").replace(/\s+/g, " ").trim();
+          if (t && t.length < 220 && alt.indexOf(t) < 0 && WITZE.indexOf(t) < 0) { alt.push(t); neu++; }
+        });
+        if (neu) merke("witzeNeu", alt.slice(-500));
+        else if (sprache === "de") holen("en");      // deutsche ausgeschöpft: englische nachladen
+      }, function () {});
+    }
+    holen(lies("witzeSprache") || "de");
   }
   setTimeout(witzeHolen, 20000); setInterval(witzeHolen, 6 * 3600e3);
   var angeboteJetzt = false, zuletztGefragt = 0;
