@@ -126,6 +126,9 @@ html.hoch #seite { display: block; height: auto; }
 /* Strom sparen: Schnee und Regen stehen still und laufen nur kurz nach einer Berührung und alle 10 Minuten */
 html.ruhe #regen, html.ruhe #regen i, html.ruhe #schnee i { -webkit-animation-play-state: paused !important; animation-play-state: paused !important; }
 #fassung { position: fixed; top: 2px; right: 6px; font-size: 10px; line-height: 1; opacity: .4; pointer-events: none; z-index: 800; font-family: sans-serif; }
+#spar { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 950; background: #000; color: #555; text-align: center; font-family: sans-serif; cursor: pointer; }
+#spar b { display: block; margin-top: 38vh; font-size: 1.2rem; font-weight: 400; color: #444; }
+#spar small { display: block; margin-top: 0.15rem; font-size: 0.22rem; }
 #dimmer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #000; opacity: 0; pointer-events: none; z-index: 900; }
 #schnee { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; z-index: -1; }
 #schnee i { position: absolute; top: 0; border-radius: 50%; background: #fff; }
@@ -243,11 +246,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   </div>
 </div>
 
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:24</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 12:27</span></div>
 <div id="dimmer"></div>
+<div id="spar"><b id="sparzeit"></b><small id="spartext"></small></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 12:24 Uhr</small>
+  <small>Fassung vom 25.12.2026 12:27 Uhr</small>
   <button id="speichern">Fertig</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -300,6 +304,8 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     <option value="300">Alle 5 Minuten (spart am meisten)</option>
   </select>
   <button id="vollbild" class="zweit">Vollbild einschalten</button>
+  <button id="spartest" class="zweit">Sparmodus 1 Minute testen</button>
+  <small>Unter 30 % Akku ohne Ladekabel wird der Bildschirm schwarz und die Liste nur alle 5 Minuten abgefragt. Antippen zeigt alles für eine Minute. Braucht den Akkustand von Fully (JavaScript-Schnittstelle).</small>
 
   </details>
   <details><summary>Anzeige</summary>
@@ -1430,23 +1436,43 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 
   /* ---------- Daten vom Google-Skript ---------- */
   var lauf = 0, neueste = 0;
+  /* Sparmodus: unter 30 % Akku ohne Strom wird der Bildschirm schwarz (Antippen zeigt alles eine Minute) */
+  var sparGrund = "", sparTest = 0, sparWach = 0, akku = null;
+  function akkuStand(stand, laedt) { akku = Math.round(stand); sparGrund = stand < 30 && !laedt ? "Akku " + akku + " %" : ""; sparZeigen(); }
+  function sparAktiv() { return !!sparGrund || Date.now() < sparTest; }
+  function sparZeigen() {
+    var an = sparAktiv() && Date.now() > sparWach && $("dialog").style.display !== "block", d = new Date();
+    if (an) {
+      text("sparzeit", zwei(d.getHours()) + ":" + zwei(d.getMinutes()));
+      text("spartext", (Date.now() < sparTest ? "Test: " : "") + "Sparmodus" + (sparGrund ? ", " + sparGrund : "") + ". Antippen zeigt alles für eine Minute.");
+    }
+    $("spar").style.display = an ? "block" : "none";
+  }
+  $("spar").onclick = function () { sparWach = Date.now() + 60000; sparZeigen(); setTimeout(sparZeigen, 60500); };
+  $("spartest").onclick = function () {
+    sparTest = Date.now() + 60000; sparWach = 0; dialog(false);
+    sparZeigen(); setTimeout(sparZeigen, 60500);
+  };
   /* Akkustand oben rechts, wenn der Browser ihn verrät */
   try {
     if (navigator.getBattery) navigator.getBattery().then(function (b) {
-      function zeigen() { text("akku", "Akku " + Math.round(b.level * 100) + " %" + (b.charging ? " (lädt)" : "") + " · "); }
+      function zeigen() { text("akku", "Akku " + Math.round(b.level * 100) + " %" + (b.charging ? " (lädt)" : "") + " · "); akkuStand(b.level * 100, b.charging); }
       zeigen(); b.onlevelchange = zeigen; b.onchargingchange = zeigen;
     })["catch"](function () {});
   } catch (e) {}
   // Fully Kiosk kennt den Akkustand auch, wenn dort „Enable JavaScript Interface“ an ist
   function fullyAkku() {
     try {
-      if (window.fully && fully.getBatteryLevel) text("akku", "Akku " + Math.round(fully.getBatteryLevel()) + " %" + (fully.isPlugged && fully.isPlugged() ? " (lädt)" : "") + " · ");
+      if (window.fully && fully.getBatteryLevel) {
+        var lv = fully.getBatteryLevel(), pl = !!(fully.isPlugged && fully.isPlugged());
+        text("akku", "Akku " + Math.round(lv) + " %" + (pl ? " (lädt)" : "") + " · "); akkuStand(lv, pl);
+      }
     } catch (e) {}
   }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 12:24";
+  var FASSUNG = "25.12.2026 12:27";
   function pruefeFassung() {
     if (!/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1805,7 +1831,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   setInterval(function () { bewegen(20); }, 30 * 60 * 1000);   // Schnee und Regen nur kurz alle 30 Minuten
   bewegen(30);
   // Die Uhr zeigt nur Minuten: einmal pro Minute aufwachen statt jede Sekunde
-  function takt() { tick(); setTimeout(takt, 60200 - Date.now() % 60000); }
+  function takt() { tick(); sparZeigen(); setTimeout(takt, 60200 - Date.now() % 60000); }
   messen(true); gestalten(); takt();
   ladeWetter(); setInterval(ladeWetter, 20 * 60 * 1000);
   var w0 = lies("wetter"), l0 = lies("liste");
@@ -1817,6 +1843,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   lade();
   setInterval(function () {
     var jetzt = Date.now(), t = (D.takt || 60) * 1000;
+    if (sparAktiv()) t = Math.max(t, 300000);
     if (new Date().getHours() < 6) t = Math.max(t, 600000);
     if (jetzt >= naechsteAbfrage) { naechsteAbfrage = jetzt + t; lade(); }
     else if (naechsteAbfrage - jetzt > t) naechsteAbfrage = jetzt + t;   // Takt wurde gerade verkürzt
