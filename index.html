@@ -270,13 +270,13 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 </div>
 
 <div id="sprit" aria-label="Spritpreise"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h9a1 1 0 0 1 1 1v8h1a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3 3c.2.2.3.5.3.7v8.5a3 3 0 0 1-6 0V14h-1v7H3V4a1 1 0 0 1 1-1zm1 2v5h7V5H5z"/></svg><span id="spritpreis"></span></div>
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 25.12.2026 23:26</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 26.12.2026 01:55</span></div>
 <div id="dimmer"></div>
 <div id="notaus"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small><div id="sparmuell"></div></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 25.12.2026 23:26 Uhr</small>
+  <small>Fassung vom 26.12.2026 01:55 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1667,13 +1667,24 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   }
   /* Notschutz: ab 15 % wird alles schwarz und nichts mehr geladen (auch am Kabel), ab 20 % geht es weiter.
      Erst ein zweiter Messwert mindestens 15 Sekunden später löst aus: das Tablet meldet manchmal einen falschen Wert. */
-  var notstrom = false, tiefSeit = 0, notUhr = null;
+  // Dieselbe Pause gilt jede Nacht von 21:00 bis 5:30 Uhr, unabhängig vom Akku.
+  var notstrom = false, akkuTief = false, tiefSeit = 0, notUhr = null;
+  function nachtZeit() { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m >= 21 * 60 || m < 5 * 60 + 30; }
   function notPruefen() {
-    if (notstrom) { if (akku >= 20) notAus(); else if (!$("notaus").textContent) schirm(false); return; }
-    if (akku > 15 || akku <= 0) { tiefSeit = 0; return; }
-    if (!tiefSeit) { tiefSeit = Date.now(); setTimeout(fullyAkku, 20000); return; }
-    if (Date.now() - tiefSeit >= 15000) notAn();
+    if (akkuTief) { if (akku >= 20) { akkuTief = false; tiefSeit = 0; } }
+    else if (akku > 15 || akku <= 0) tiefSeit = 0;
+    else if (!tiefSeit) { tiefSeit = Date.now(); setTimeout(fullyAkku, 20000); }
+    else if (Date.now() - tiefSeit >= 15000) akkuTief = true;
+    pauseStellen();
   }
+  // Nachts erst, wenn zwei Minuten niemand das Tablet berührt hat
+  function pauseStellen() {
+    var soll = akkuTief || (nachtZeit() && (notstrom || Date.now() - beruehrt >= 120000));
+    if (soll && !notstrom) notAn();
+    else if (!soll && notstrom) notAus();
+    else if (soll && !$("notaus").textContent) schirm(false);      // mit der Ein-Taste oder von Fully geweckt: wieder aus
+  }
+  setInterval(pauseStellen, 30000);
   // Bildschirm über Fully ganz ausschalten; ohne Fully bleibt es bei der schwarzen Fläche
   function schirm(an) {
     try { if (window.fully) { if (an && fully.turnScreenOn) fully.turnScreenOn(); else if (!an && fully.turnScreenOff) fully.turnScreenOff(); } } catch (e) {}
@@ -1697,7 +1708,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   }
   function notTipp(e) {
     if (e) { if (e.preventDefault && e.cancelable) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); }
-    text("notaus", "Akku " + akku + " % – Schutzpause, es geht ab 20 % weiter");
+    text("notaus", akkuTief ? "Akku " + akku + " % – Schutzpause, es geht ab 20 % weiter" : "Nachtruhe bis 5:30 Uhr");
     clearTimeout(notUhr); notUhr = setTimeout(function () { text("notaus", ""); schirm(false); }, 8000);      // nach dem Hinweis wieder ganz aus
   }
   $("notaus").addEventListener("touchend", notTipp, false);
@@ -1829,7 +1840,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "25.12.2026 23:26";
+  var FASSUNG = "26.12.2026 01:55";
   function pruefeFassung() {
     if (notstrom || !/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
