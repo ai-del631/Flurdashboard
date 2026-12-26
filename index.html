@@ -270,13 +270,13 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 </div>
 
 <div id="sprit" aria-label="Spritpreise"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h9a1 1 0 0 1 1 1v8h1a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3 3c.2.2.3.5.3.7v8.5a3 3 0 0 1-6 0V14h-1v7H3V4a1 1 0 0 1 1-1zm1 2v5h7V5H5z"/></svg><span id="spritpreis"></span></div>
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 26.12.2026 01:55</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 26.12.2026 13:28</span></div>
 <div id="dimmer"></div>
 <div id="notaus"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small><div id="sparmuell"></div></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 26.12.2026 01:55 Uhr</small>
+  <small>Fassung vom 26.12.2026 13:28 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -337,8 +337,8 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     <option value="300">5 Minuten</option>
     <option value="0">Nie</option>
   </select>
-  <label for="e-sparhell">Bildschirmhelligkeit während der dunklen Uhr</label>
-  <select id="e-sparhell">
+  <label for="e-sparhell" hidden>Bildschirmhelligkeit während der dunklen Uhr</label>
+  <select id="e-sparhell" hidden>
     <option value="5">5 % (spart am meisten)</option>
     <option value="10">10 %</option>
     <option value="20">20 %</option>
@@ -1225,7 +1225,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   var letzterTag = "", letzteStunde = -1, letzteMinute = -1, letzteLage = "", wetter = null;
   // Dunkle Schicht über allem: dunkler, als Android es zulässt. Spart bei LCD keinen Strom, blendet aber nicht.
   function dimmen(nacht) {
-    var h = nacht ? D.hellnacht : D.hell, o = 1 - (h || 100) / 100;
+    var h = nacht ? D.hellnacht : D.hell, o = window.fully && fully.setScreenBrightness ? 0 : 1 - (h || 100) / 100;
     if ($("dialog").style.display === "block") o = Math.min(o, 0.5);   // Einstellungen bleiben lesbar
     o = String(Math.round(o * 100) / 100);
     if ($("dimmer").style.opacity !== o) $("dimmer").style.opacity = o;
@@ -1703,8 +1703,8 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     notstrom = false; tiefSeit = 0; clearTimeout(notUhr);
     schirm(true);
     $("notaus").style.display = "none"; text("notaus", "");
-    if (istDunkel()) licht(true); else hellZurueck();
-    beruehrt = Date.now(); tick(); sparZeigen(); ladeWetter(); ladeSprit(); lade();
+    licht();
+    beruehrt = Date.now(); tick(); sparZeigen(); wetterFaellig(); ladeSprit(); lade();
   }
   function notTipp(e) {
     if (e) { if (e.preventDefault && e.cancelable) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); }
@@ -1741,7 +1741,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       $("spar").style.display = an ? "block" : "none";
       var h = document.documentElement;
       h.className = h.className.replace(/\s*\bnuruhr\b/g, "") + (an ? " nuruhr" : "");
-      licht(an); if (!an) nachholen();
+      licht(); if (!an) nachholen();
     }
     clearTimeout(sparUhr);
     if (!an && warte > 0) sparUhr = setTimeout(sparZeigen, beruehrt + warte - Date.now() + 200);
@@ -1749,27 +1749,17 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   function geweckt() { beruehrt = Date.now(); sparZeigen(); }
   function istDunkel() { return $("spar").style.display === "block"; }
   // Hintergrundbeleuchtung über Fully: das spart auf dem LCD-Bildschirm wirklich Strom
-  var hellVorher = lies("hell");
+  var HELL_MIN = 13;      // 5 % der Hintergrundbeleuchtung: niedrigste Stufe, gilt immer
   function hellSetzen(wert) {
-    try {
-      if (!window.fully || !fully.setScreenBrightness) return;
-      if (hellVorher === null) { hellVorher = fully.getScreenBrightness(); merke("hell", hellVorher); }
-      fully.setScreenBrightness(Math.max(1, Math.round(wert)));
-    } catch (e) {}
+    try { if (window.fully && fully.setScreenBrightness) fully.setScreenBrightness(wert); } catch (e) {}
   }
-  function hellZurueck() {
-    try {
-      if (!window.fully || !fully.setScreenBrightness || hellVorher === null) return;
-      fully.setScreenBrightness(Math.round(hellVorher)); hellVorher = null; merke("hell", null);
-    } catch (e) {}
-  }
-  function licht(dunkel) { if (!dunkel) hellZurueck(); else if (D.sparhell) hellSetzen(D.sparhell * 2.55); }
-  if (hellVorher !== null) hellZurueck();      // Seite wurde neu geladen, während der Bildschirm gedimmt war
+  function licht() { hellSetzen(HELL_MIN); }
+  licht();
   // Beim Aufwecken sofort frische Daten, wenn während der dunklen Uhr gespart wurde
-  var wetterOffen = false;
+  function wetterFaellig() { var w = lies("wetter"); if (!w || Date.now() - (w.zeit || 0) >= 2 * 3600e3) ladeWetter(); }
   function nachholen() {
     if (typeof naechsteAbfrage !== "undefined" && Date.now() - zuletztGefragt > (D.takt || 60) * 1000) { naechsteAbfrage = Date.now() + (D.takt || 60) * 1000; lade(); }
-    if (wetterOffen) { wetterOffen = false; ladeWetter(); }
+    wetterFaellig();
   }
   // Ist die dunkle Uhr zu sehen, weckt erst das Loslassen auf ihr: der erste Tipp löst nichts darunter aus
   function beruehrung() { if ($("spar").style.display === "block") return; geweckt(); }
@@ -1840,7 +1830,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "26.12.2026 01:55";
+  var FASSUNG = "26.12.2026 13:28";
   function pruefeFassung() {
     if (notstrom || !/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1852,11 +1842,10 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     try { x.send(); } catch (e) {}
   }
   setTimeout(pruefeFassung, 30000); setInterval(pruefeFassung, 600000);
-  /* Neue Witze: einmal am Tag bis zu 10 deutsche Witze von JokeAPI (frei, ohne Konto), ungefiltert */
+  /* Neue Witze: alle 2 Stunden bis zu 10 deutsche Witze von JokeAPI (frei, ohne Konto), ungefiltert */
   function witzeHolen() {
-    var heute = new Date().toDateString();
-    if (notstrom || lies("witzeTag") === heute || !/^https?:/.test(location.protocol)) return;
-    merke("witzeTag", heute);
+    if (notstrom || Date.now() - (lies("witzeZeit") || 0) < 2 * 3600e3 - 60000 || !/^https?:/.test(location.protocol)) return;
+    merke("witzeZeit", Date.now());
     function holen(sprache) {
       holeJson("https://v2.jokeapi.dev/joke/Any?lang=" + sprache + "&amount=10", function (j) {
         var alt = lies("witzeNeu") || [], neu = 0;
@@ -1871,7 +1860,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     }
     holen(lies("witzeSprache") || "de");
   }
-  setTimeout(witzeHolen, 20000); setInterval(witzeHolen, 6 * 3600e3);
+  setTimeout(witzeHolen, 20000); setInterval(witzeHolen, 10 * 60000);
   var angeboteJetzt = false, zuletztGefragt = 0;
   function angeboteHolen() { angeboteJetzt = true; lade(); }
   function lade(ab, neuer) {
@@ -1882,9 +1871,9 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       return;
     }
     var sp = lies("sprit"), ortS = spritOrt();
-    var mitSprit = !D.tkey && ortS && (spritPerSkript || !sp || !sp.quelle || Date.now() - (sp.versucht || 0) > 29 * 60000 || (sp.format || 0) < skript);
+    var mitSprit = !D.tkey && ortS && (spritPerSkript || !sp || !sp.quelle || Date.now() - (sp.versucht || 0) > 119 * 60000 || (sp.format || 0) < skript);
     if (mitSprit) { spritPerSkript = false; merke("sprit", { zeit: sp && sp.zeit, versucht: Date.now(), format: skript, quelle: "benzinpreis-aktuell.de", liste: sp && sp.quelle && sp.liste || [] }); }
-    var nw = lies("news"), mitNews = !nw || Date.now() - (nw.zeit || 0) > 3 * 3600e3 || (nw.format || 0) < skript;
+    var nw = lies("news"), mitNews = !nw || new Date(nw.zeit || 0).toDateString() !== new Date().toDateString() || (nw.format || 0) < skript;
     if (mitNews) merke("news", { zeit: Date.now(), format: skript, liste: nw && nw.liste || [] });
     var stadt = kaufdaOrt(D.ort), alt = lies("angebote");
     var mitAngeboten = stadt && (!alt || alt.stadt !== stadt || Date.now() - (alt.abgefragt || 0) > 3 * 3600e3 || (alt.format || 0) < skript || angeboteJetzt);   // neues Skript oder Knopf: sofort neu holen
@@ -2202,7 +2191,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   function ladeSprit(sofort) {
     if (notstrom) return;
     if (!D.tkey || !/^[0-9a-f-]{36}$/i.test(D.tkey) || !D.lat) { zeigeSprit(); if (sofort) spritPerSkript = true; return; }   // ohne Schlüssel holt das Google-Skript die Preise
-    if (!sofort && Date.now() - spritZeit < 29 * 60000) return;
+    if (!sofort && Date.now() - spritZeit < 119 * 60000) return;
     spritZeit = Date.now();
     holeJson("https://creativecommons.tankerkoenig.de/json/list.php?lat=" + D.lat + "&lng=" + D.lon + "&rad=" + (D.umkreis || 5) + "&type=all&apikey=" + D.tkey, function (j) {
       if (j && j.ok) { var neu_ = { zeit: Date.now(), liste: j.stations || [] }; merke("sprit", neu_); spritMerken(neu_); zeigeSprit(); if ($("ftitel").textContent === "Spritpreise" && $("fenster").style.display === "block") spritFenster(); }
@@ -2280,7 +2269,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   function spritVerlauf(el) {
     var log = lies("spritlog") || [];
     el.appendChild(neu("div", "laden", "Diesel-Verlauf (günstigste Tankstelle)"));
-    if (!log.length) { el.appendChild(neu("p", "", "Noch keine Messungen. Ab jetzt wird alle halbe Stunde der günstigste Preis gemerkt.")); return; }
+    if (!log.length) { el.appendChild(neu("p", "", "Noch keine Messungen. Ab jetzt wird alle zwei Stunden der günstigste Preis gemerkt.")); return; }
     var tage = buendeln(log, function (d) { return d.toDateString(); }), letzter = tage[tage.length - 1];
     el.appendChild(neu("p", "lohnt", lohntText(tage)));
     if (letzter.k === new Date().toDateString()) {
@@ -2379,7 +2368,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (w0) wetter = w0;
   messen(true); gestalten(); takt();
   setTimeout(function () { zeigeSprit(); ladeSprit(); }, 3000); setInterval(ladeSprit, 5 * 60000 + Math.floor(Math.random() * 60000));
-  ladeWetter(); setInterval(function () { if (istDunkel()) wetterOffen = true; else ladeWetter(); }, 20 * 60 * 1000);   // während der dunklen Uhr erst beim Aufwecken
+  wetterFaellig(); setInterval(function () { if (!istDunkel()) wetterFaellig(); }, 5 * 60 * 1000);   // alle 2 Stunden; während der dunklen Uhr erst beim Aufwecken
   if (w0) { try { zeigeWetter(w0); } catch (e) {} }
   if (l0) { artikel = l0.liste; zeigeListe(); }
   // Bring und Wetter: jede Minute, nachts (0 bis 6 Uhr) nur alle 10 Minuten
