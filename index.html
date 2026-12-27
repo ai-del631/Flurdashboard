@@ -270,13 +270,13 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 </div>
 
 <div id="sprit" aria-label="Spritpreise"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h9a1 1 0 0 1 1 1v8h1a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3 3c.2.2.3.5.3.7v8.5a3 3 0 0 1-6 0V14h-1v7H3V4a1 1 0 0 1 1-1zm1 2v5h7V5H5z"/></svg><span id="spritpreis"></span></div>
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 27.12.2026 14:32</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 27.12.2026 14:34</span></div>
 <div id="dimmer"></div>
 <div id="notaus"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small><div id="sparmuell"></div></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 27.12.2026 14:32 Uhr</small>
+  <small>Fassung vom 27.12.2026 14:34 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1043,20 +1043,107 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     zeigeFakt(d);
   }
   /* „Schon gewusst?“: erst Wikipedia (über das Google-Skript), sonst die eingebaute Reserve */
-  var RESERVE = ["Honig ist fast unbegrenzt haltbar, weil er sehr wenig Wasser enthält.",
-    "Ein Tag auf der Venus dauert länger als ein Jahr auf der Venus.",
+  // Ausgesuchte Fakten, fest eingebaut: braucht keine Abrufe
+  var FAKTEN = [
+    "Kleopatra lebte zeitlich näher an der Mondlandung als am Bau der Cheops-Pyramide.",
     "Kraken haben drei Herzen und blaues Blut.",
-    "Botanisch gesehen ist die Banane eine Beere, die Erdbeere dagegen nicht.",
-    "Das Licht der Sonne braucht gut acht Minuten bis zur Erde.",
-    "Der Eiffelturm wird im Sommer einige Zentimeter höher, weil sich das Eisen ausdehnt.",
-    "Die Edersee-Staumauer wurde 1914 fertiggestellt.",
+    "Auf der Venus dauert eine Drehung um sich selbst länger als ein Umlauf um die Sonne.",
+    "In Oxford wurde schon gelehrt, bevor es das Reich der Azteken gab.",
     "Wombats hinterlassen würfelförmigen Kot.",
-    "Oxford hat schon Studenten unterrichtet, bevor es das Reich der Azteken gab.",
-    "Der Vulkan Olympus Mons auf dem Mars ist mehr als doppelt so hoch wie der Mount Everest."];
+    "Haie gibt es schon länger als Bäume.",
+    "Der Tyrannosaurus lebte zeitlich näher an uns als am Stegosaurus.",
+    "Auf der Erde wachsen weit mehr Bäume, als die Milchstraße Sterne hat.",
+    "Nintendo wurde 1889 gegründet und stellte zuerst Spielkarten her.",
+    "Ein Blitz wird rund fünfmal so heiß wie die Oberfläche der Sonne.",
+    "Das Einhorn ist das Nationaltier Schottlands.",
+    "Schon bei 23 Personen haben wahrscheinlich zwei am selben Tag Geburtstag.",
+    "Als die Pyramiden gebaut wurden, lebten noch Mammuts.",
+    "Das Feuerzeug wurde vor dem Streichholz erfunden.",
+    "Ein Funksignal zur Sonde Voyager 1 ist rund einen ganzen Tag unterwegs.",
+    "Mauersegler können monatelang in der Luft bleiben und sogar im Flug schlafen.",
+    "Der Axolotl kann Beine und sogar Teile von Herz und Hirn nachwachsen lassen.",
+    "Gut gemischt liegen 52 Karten fast sicher in einer Reihenfolge, die es noch nie gab.",
+    "Der Saturn hat eine geringere Dichte als Wasser.",
+    "Australien ist breiter als der Mond.",
+    "Männliche Seepferdchen tragen den Nachwuchs aus.",
+    "Die erste Webcam überwachte eine Kaffeemaschine an der Universität Cambridge.",
+    "Die Luftpolsterfolie war ursprünglich als Tapete gedacht.",
+    "Bärtierchen haben 2007 einen Ausflug ins offene Weltall überlebt.",
+    "Ein Teelöffel Neutronenstern würde Milliarden Tonnen wiegen.",
+    "Bluetooth ist nach dem Wikingerkönig Harald Blauzahn benannt.",
+    "Die ersten Zuchtmöhren waren violett oder gelb, nicht orange.",
+    "Faultiere können länger die Luft anhalten als Delfine.",
+    "Das Faxgerät wurde Jahrzehnte vor dem Telefon patentiert.",
+    "Koalas haben Fingerabdrücke, die menschlichen zum Verwechseln ähneln.",
+    "Der größte bekannte Organismus ist ein Pilz in den USA, fast 9 Quadratkilometer groß.",
+    "Die Uhren der GPS-Satelliten müssen wegen der Relativitätstheorie korrigiert werden.",
+    "Alles je geförderte Gold passt in einen Würfel mit gut 20 Metern Kantenlänge.",
+    "Eisbären haben unter ihrem hellen Fell schwarze Haut.",
+    "Die Mikrowelle wurde entdeckt, weil ein Schokoriegel in der Hosentasche schmolz.",
+    "LEGO stellt nach Stückzahl mehr Reifen her als jeder Autoreifenhersteller.",
+    "Hamburg hat mehr Brücken als Venedig.",
+    "Grönlandhaie können mehrere Hundert Jahre alt werden.",
+    "Die Qualle Turritopsis kann sich wieder in ihr Jugendstadium zurückverwandeln.",
+    "Der Bordcomputer der Mondlandung hatte nur rund 4 Kilobyte Arbeitsspeicher.",
+    "Jeder Zauberwürfel lässt sich in höchstens 20 Zügen lösen.",
+    "Die Sonne vereint mehr als 99 Prozent der Masse unseres Sonnensystems.",
+    "Der Mond entfernt sich jedes Jahr knapp 4 Zentimeter von der Erde.",
+    "Auf der ISS geht die Sonne etwa 16-mal am Tag auf.",
+    "Die Antarktis ist die größte Wüste der Erde.",
+    "Frankreich hat mit seinen Überseegebieten mehr Zeitzonen als Russland.",
+    "Der erste Computer-Bug, der ins Logbuch kam, war eine echte Motte.",
+    "Die Dose gab es Jahrzehnte vor dem Dosenöffner.",
+    "Flamingos schlüpfen grau und werden erst durch ihr Futter rosa.",
+    "Kolibris können rückwärts fliegen.",
+    "Giraffen haben genauso viele Halswirbel wie Menschen: sieben.",
+    "Schmetterlinge schmecken mit den Füßen.",
+    "Krähen merken sich Gesichter von Menschen, die sie geärgert haben.",
+    "Delfine rufen sich mit eigenen Erkennungspfiffen, fast wie mit Namen.",
+    "Elefanten erkennen sich selbst im Spiegel.",
+    "Die Küstenseeschwalbe fliegt in einem Jahr weiter als einmal um die Erde.",
+    "Geckos haften an Glas durch winzige Anziehungskräfte zwischen Molekülen, ganz ohne Kleber.",
+    "Der Knall eines Pistolenkrebses ist so heftig, dass dabei ein winziger Lichtblitz entsteht.",
+    "Spinnenseide ist bei gleichem Gewicht zugfester als Stahl.",
+    "Bambus kann an einem Tag fast einen Meter wachsen.",
+    "Ein Apfel schwimmt, weil er zu rund einem Viertel aus Luft besteht.",
+    "Erdnüsse sind keine Nüsse, sondern Hülsenfrüchte.",
+    "Vanille ist die Frucht einer Orchidee.",
+    "Die Azteken bezahlten auch mit Kakaobohnen.",
+    "Ketchup begann als Fischsoße aus Asien.",
+    "Babys haben mehr Knochen als Erwachsene, viele wachsen später zusammen.",
+    "Dein Gehirn wiegt etwa 2 Prozent des Körpers, braucht aber rund 20 Prozent der Energie.",
+    "Diamant und Bleistiftmine bestehen beide aus Kohlenstoff.",
+    "Fußabdrücke auf dem Mond können Millionen Jahre erhalten bleiben.",
+    "Ein Tag auf dem Jupiter dauert nur etwa zehn Stunden.",
+    "Pluto hat seit seiner Entdeckung 1930 noch keine Runde um die Sonne geschafft.",
+    "Der höchste Berg auf dem Mars ist rund zweieinhalbmal so hoch wie der Mount Everest.",
+    "Der Gipfel des Chimborazo ist weiter vom Erdmittelpunkt entfernt als der des Everest.",
+    "Die Sahara war vor einigen Tausend Jahren grün, mit Seen und Flusspferden.",
+    "Wikingerhelme hatten keine Hörner.",
+    "Goldfische können sich Dinge monatelang merken.",
+    "Katzen können Süßes nicht schmecken.",
+    "Geparden können schnurren, aber nicht brüllen.",
+    "Kamele speichern in ihren Höckern Fett, kein Wasser.",
+    "Eulen können den Kopf um etwa 270 Grad drehen.",
+    "Kaiserpinguin-Väter brüten rund zwei Monate lang, ohne zu fressen.",
+    "Ein Blauwalherz wiegt etwa so viel wie zwei erwachsene Menschen.",
+    "Klettverschluss ist den Kletten abgeschaut.",
+    "Penicillin wurde 1928 durch einen Zufall entdeckt.",
+    "Die E-Mail ist älter als das World Wide Web.",
+    "Die erste SMS von 1992 lautete „Merry Christmas“.",
+    "Der QR-Code wurde 1994 in Japan erfunden, um Autoteile zu verfolgen.",
+    "Konrad Zuse baute 1941 in Berlin den ersten funktionsfähigen programmierbaren Rechner.",
+    "Das MP3-Format wurde maßgeblich in Erlangen entwickelt.",
+    "Der Adventskranz wurde 1839 in Hamburg erfunden.",
+    "Am Kölner Dom wurde mit langen Pausen über 600 Jahre gebaut.",
+    "Bertha Benz unternahm 1888 die erste lange Autofahrt, ohne ihrem Mann vorher Bescheid zu sagen.",
+    "Ein 42-mal gefaltetes Blatt Papier wäre theoretisch dicker als die Entfernung zum Mond.",
+    "Honig ist fast unbegrenzt haltbar, weil er sehr wenig Wasser enthält.",
+    "Die Spitze des Eiffelturms steht im Sommer einige Zentimeter höher als im Winter."
+  ];
   var faktText = "";
   function zeigeFakt(d) {
-    var w = lies("fakten"), f = w && w.length ? w : RESERVE;
-    faktText = f[(tagNr(d) * 24 + d.getHours()) % f.length];
+    faktText = FAKTEN[(tagNr(d) * 24 + d.getHours()) % FAKTEN.length];
     var el = $("fakt"); leeren(el);
     el.appendChild(neu("b", "", "Schon gewusst?: "));
     el.appendChild(document.createTextNode(faktText));
@@ -1065,7 +1152,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   function gutesFenster() {
     var el = $("stunden"), n = lies("news") || {}, liste = n.liste || [];
     text("ftitel", "Gute Laune");
-    text("finfo", "Fakten von Wikipedia, Nachrichten von Utopia Good News und Positive News.");
+    text("finfo", "Nachrichten von Utopia Good News und Positive News.");
     leeren(el);
     if (D.witz && $("spass").textContent) { el.appendChild(neu("div", "laden", D.witz === "stunde" ? "Witz der Stunde" : "Witz des Tages")); el.appendChild(neu("p", "", $("spass").textContent.replace(/^Witz de[rs] (Stunde|Tages): /, ""))); }
     el.appendChild(neu("div", "laden", "Schon gewusst?"));
@@ -1863,7 +1950,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "27.12.2026 14:32";
+  var FASSUNG = "27.12.2026 14:34";
   function pruefeFassung() {
     if (notstrom || !/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -1942,7 +2029,6 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
         zeigeListe();
         if ($("fenster").style.display !== "none" && $("ftitel").textContent === "Einkaufen") einkaufFenster();   // offenes Fenster gleich auffrischen
       } else if (r && r.version && kaufdaOrt(D.ort) && ((lies("angebote") || {}).format || 0) < r.version) setTimeout(angeboteHolen, 300);
-      if (r && r.fakten && r.fakten.length) { merke("fakten", r.fakten); zeigeFakt(new Date()); }
       if (!r || !r.liste) { fehler(r && r.fehler); return; }
       ende();
       skript = r.version || 1; merke("skript", skript);
