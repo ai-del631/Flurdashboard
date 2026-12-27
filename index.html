@@ -270,13 +270,13 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 </div>
 
 <div id="sprit" aria-label="Spritpreise"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h9a1 1 0 0 1 1 1v8h1a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3 3c.2.2.3.5.3.7v8.5a3 3 0 0 1-6 0V14h-1v7H3V4a1 1 0 0 1 1-1zm1 2v5h7V5H5z"/></svg><span id="spritpreis"></span></div>
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 26.12.2026 13:28</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 27.12.2026 14:30</span></div>
 <div id="dimmer"></div>
 <div id="notaus"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small><div id="sparmuell"></div></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 26.12.2026 13:28 Uhr</small>
+  <small>Fassung vom 27.12.2026 14:30 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -626,7 +626,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     var m = d.getHours() * 60 + d.getMinutes(), s = sonne(d).map(function (x) { return +x.substr(0, 2) * 60 + +x.substr(3); });
     var phase = m < s[0] - 40 || m > s[1] + 40 ? "nacht" : m < s[0] + 40 || m > s[1] - 40 ? "daemmerung" : "tag";
     var a = art(c), lage = (a[2] || a[0]) + "-" + phase + "-" + (a[3] || 0);
-    return phase !== "tag" && !a[2] && a[0] !== "wolke" && a[0] !== "nebel" ? lage + "-" + Math.round(mondwinkel(d) / 12) * 12 : lage;
+    var name = a[2] || a[0];
+    if (phase !== "tag" && !a[2] && a[0] !== "wolke" && a[0] !== "nebel") lage += "-" + Math.round(mondwinkel(d) / 12) * 12;
+    // Sichtbare Sonne: Stunde anhängen, dann wird sie höchstens einmal in der Stunde neu gesetzt
+    if (phase !== "nacht" && (name === "sonne" || name === "teils" || name === "schauer" && phase === "tag")) lage += "-s" + d.getHours();
+    else if (phase === "nacht" && (name === "sonne" || name === "teils")) lage += "-m" + d.getHours();   // ebenso der Mond
+    return lage;
   }
   var HIMMEL = {
     klar: { tag: ["#14497a", "#2a6ea6", "#5a9cc6"], daemmerung: ["#232850", "#7a4a6a", "#d98a5a"], nacht: ["#060b1c", "#101c3a", "#22355c"] },
@@ -634,6 +639,27 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     schnee: { tag: ["#3a536d", "#587590", "#879fb4"], daemmerung: ["#2d3350", "#5b5673", "#937f92"], nacht: ["#0b1424", "#1b2c45", "#364f6e"] },
     blitz: { tag: ["#1a2030", "#31394d", "#4f576b"], daemmerung: ["#201d33", "#3d3550", "#5f5063"], nacht: ["#07080f", "#12131f", "#232536"] }
   };
+  // Wo steht die Sonne in dieser Stunde? Links geht sie auf, mittags steht sie oben, rechts geht sie unter.
+  function sonnenstand(stunde) {
+    var s = sonne(new Date()).map(function (x) { return +x.substr(0, 2) * 60 + +x.substr(3); });
+    var f = Math.max(0.04, Math.min(0.96, (stunde * 60 + 30 - s[0]) / (s[1] - s[0]))), h = Math.sin(Math.PI * f);
+    return { x: Math.round(110 + 1060 * f), y: Math.round(610 - 495 * h), tief: h < 0.45 };
+  }
+  // Mond: Er läuft der Sonne je nach Phase hinterher (Vollmond: 12 Stunden). Unter dem Horizont ist er nicht zu sehen.
+  function mondstand(stunde) {
+    var d = new Date(); d.setHours(stunde, 30, 0, 0);
+    var s = sonne(d).map(function (x) { return +x.substr(0, 2) * 60 + +x.substr(3); });
+    var w = mondwinkel(d), R = Math.PI / 180;
+    var h = ((stunde * 60 + 30 - (s[0] + s[1]) / 2) / 4 - w + 720) % 360;   // Stundenwinkel in Grad
+    if (h > 180) h -= 360;
+    // Wie lange er über dem Horizont steht, hängt von seiner Höhe im Tierkreis ab (grob: Sonnenlänge + Phase)
+    var laenge = (tagNr(d) - tagNr(new Date(d.getFullYear(), 2, 21))) * 0.9856 + w;
+    var dek = Math.asin(Math.sin(23.44 * R) * Math.sin(laenge * R));
+    var halb = Math.acos(Math.max(-1, Math.min(1, -Math.tan((D.lat || 51.16) * R) * Math.tan(dek)))) / R;
+    if (h < -halb || h > halb) return null;
+    var f = Math.max(0.04, Math.min(0.96, (h + halb) / (2 * halb)));
+    return { x: Math.round(110 + 1060 * f), y: Math.round(610 - 495 * Math.sin(Math.PI * f)) };
+  }
   function wolke(x, y, g, c, o) { return '<g transform="translate(' + Math.round(x) + " " + Math.round(y) + ") scale(" + g.toFixed(2) + ')" fill="' + c + '" opacity="' + o.toFixed(2) + '"><path d="M-90 30a34 34 0 0 1 8-67a52 52 0 0 1 98-22a42 42 0 0 1 70 32a29 29 0 0 1 4 57z"/></g>'; }
   function wetterMotiv(lage) {
     var q = lage.split("-"), n0 = q[0], p = q[1], st = +q[2], nacht = p === "nacht", monat = new Date().getMonth();
@@ -644,13 +670,20 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     return [a, h, [misch6(h[0], "#000000", 0.15), "#ffffff", akzent], function () {
       var t = "", weiss = a === "schnee", n = n0 === "schauer" ? 5 + st : { sonne: 0, teils: 5, wolke: 10, nebel: 5, regen: 10, schnee: 9, blitz: 11 }[a];
       var hell = nacht ? "#8c9db8" : p === "tag" ? "#ffffff" : "#f2cdbd";
+      var so = /-s(\d+)$/.exec(lage), o = so ? sonnenstand(+so[1]) : { x: 580, y: 165, tief: false };
       if (a === "sonne" || a === "teils") {
-        if (nacht) t += sterne(a === "sonne" ? 130 : 60, 141, 560) + kreis(580, 165, 62, "#dfe9ff", 0.08) + mondform(580, 165, 36, +q[3], misch6(h[0], "#8fa0c0", 0.1));
-        else if (p === "tag") t += kreis(580, 165, 150, "#ffeaa6", 0.1) + kreis(580, 165, 96, "#ffeaa6", 0.16) + kreis(580, 165, 48, "#ffe08a", 0.95);
-        else t += kreis(640, 610, 260, "#ffd09a", 0.13) + kreis(640, 610, 90, "#ffd9a6", 0.7);
+        if (nacht) {
+          var mo = /-m(\d+)$/.exec(lage), mp = mo ? mondstand(+mo[1]) : { x: 580, y: 165 };
+          t += sterne(a === "sonne" ? 130 : 60, 141, 560);
+          if (mp) t += kreis(mp.x, mp.y, 62, "#dfe9ff", 0.08) + mondform(mp.x, mp.y, 36, +q[3], misch6(h[0], "#8fa0c0", 0.1));
+        }
+        else {
+          var schein = o.tief ? "#ffc27a" : "#ffeaa6", kern = o.tief ? "#ffb257" : "#ffe08a";
+          t += kreis(o.x, o.y, 150, schein, o.tief ? 0.14 : 0.1) + kreis(o.x, o.y, 96, schein, 0.17) + kreis(o.x, o.y, 48, kern, 0.95);
+        }
       }
       if (n0 === "schauer" && p === "tag" && st < 3) {      // Schauer: die Sonne schaut durch, dazu ein zarter Regenbogen
-        t += kreis(580, 165, 110, "#ffeaa6", 0.1) + kreis(580, 165, 44, "#ffe08a", 0.55);
+        t += kreis(o.x, o.y, 110, "#ffeaa6", 0.1) + kreis(o.x, o.y, 44, "#ffe08a", 0.55);
         t += ["#e2574c", "#f0a04b", "#f4dc6a", "#6cbf6c", "#5a9fe0", "#8d6fd1"].map(function (f, i) { var r = 470 - i * 13; return '<circle cx="960" cy="760" r="' + r + '" fill="none" stroke="' + f + '" stroke-width="13" opacity=".16"/>'; }).join("");
       }
       t += streu(n, 143, function (w, i) { return wolke((i + 0.5) * 1280 / n + w(-60, 60), w(90, 470), w(0.8, 1.7), a === "blitz" || a === "regen" ? (nacht ? "#3a475c" : "#9fb0bc") : hell, w(0.1, 0.2)); });
@@ -1830,7 +1863,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "26.12.2026 13:28";
+  var FASSUNG = "27.12.2026 14:30";
   function pruefeFassung() {
     if (notstrom || !/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
