@@ -270,13 +270,13 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 </div>
 
 <div id="sprit" aria-label="Spritpreise"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h9a1 1 0 0 1 1 1v8h1a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3 3c.2.2.3.5.3.7v8.5a3 3 0 0 1-6 0V14h-1v7H3V4a1 1 0 0 1 1-1zm1 2v5h7V5H5z"/></svg><span id="spritpreis"></span></div>
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 27.12.2026 14:35</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 27.12.2026 14:37</span></div>
 <div id="dimmer"></div>
 <div id="notaus"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small><div id="sparmuell"></div></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 27.12.2026 14:35 Uhr</small>
+  <small>Fassung vom 27.12.2026 14:37 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1197,11 +1197,14 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     "Jeder Hund hat einen einzigartigen Nasenabdruck.",
     "Die Qualle Turritopsis kann sich wieder in ihr Jugendstadium zurückverwandeln."
   ];
+  // Alle Hauptstädte, bunt gemischt. Sie wechseln sich stündlich mit den Fakten ab.
+  var HAUPTSTAEDTE = ["Südsudan – Juba", "Bulgarien – Sofia", "Palästina – Ramallah (beansprucht: Ost-Jerusalem)", "Antigua und Barbuda – St. John’s", "Zypern – Nikosia", "Island – Reykjavík", "Malta – Valletta", "Turkmenistan – Aschgabat", "Papua-Neuguinea – Port Moresby", "Mongolei – Ulaanbaatar", "Niger – Niamey", "Kamerun – Jaunde", "Guinea-Bissau – Bissau", "Japan – Tokio", "San Marino – San Marino", "Italien – Rom", "Australien – Canberra", "Burkina Faso – Ouagadougou", "Kuwait – Kuwait-Stadt", "Moldau – Chișinău", "Costa Rica – San José", "Kosovo – Pristina", "Iran – Teheran", "Neuseeland – Wellington", "Kirgisistan – Bischkek", "Syrien – Damaskus", "Paraguay – Asunción", "Belgien – Brüssel", "Lesotho – Maseru", "Bahrain – Manama", "Kongo (Republik) – Brazzaville", "Tschechien – Prag", "Bosnien und Herzegowina – Sarajevo", "Kambodscha – Phnom Penh", "Finnland – Helsinki", "Grenada – St. George’s", "China – Peking", "Singapur – Singapur", "Kuba – Havanna", "Komoren – Moroni", "Bolivien – Sucre (Regierung in La Paz)", "Burundi – Gitega", "Guyana – Georgetown", "Nepal – Kathmandu", "Gabun – Libreville", "Sudan – Khartum", "Namibia – Windhoek", "Marshallinseln – Majuro", "Mexiko – Mexiko-Stadt", "Libanon – Beirut", "Schweden – Stockholm", "Ägypten – Kairo", "Benin – Porto-Novo", "Pakistan – Islamabad", "Trinidad und Tobago – Port of Spain", "Ghana – Accra", "Malaysia – Kuala Lumpur", "Bhutan – Thimphu", "Litauen – Vilnius", "Kiribati – South Tarawa", "Slowenien – Ljubljana", "Südafrika – Pretoria (auch Kapstadt und Bloemfontein)", "Irak – Bagdad", "Palau – Ngerulmud", "Suriname – Paramaribo", "Venezuela – Caracas", "Samoa – Apia", "Seychellen – Victoria", "Liechtenstein – Vaduz", "Tschad – N’Djamena", "Tunesien – Tunis", "Sambia – Lusaka", "Haiti – Port-au-Prince", "Kanada – Ottawa", "Vatikanstadt – Vatikanstadt", "Belarus – Minsk", "Frankreich – Paris", "St. Vincent und die Grenadinen – Kingstown", "Eswatini – Mbabane", "Nauru – Yaren (keine offizielle Hauptstadt)", "Slowakei – Bratislava", "Vereinigte Arabische Emirate – Abu Dhabi", "Philippinen – Manila", "Salomonen – Honiara", "Myanmar – Naypyidaw", "Brasilien – Brasília", "Schweiz – Bern", "Oman – Maskat", "Kasachstan – Astana", "Bahamas – Nassau", "USA – Washington, D.C.", "Afghanistan – Kabul", "El Salvador – San Salvador", "Andorra – Andorra la Vella", "Chile – Santiago de Chile", "Irland – Dublin", "Dominica – Roseau", "Jemen – Sanaa", "Estland – Tallinn", "Kap Verde – Praia", "Lettland – Riga", "Gambia – Banjul", "Mauretanien – Nouakchott", "Luxemburg – Luxemburg", "Kenia – Nairobi", "Russland – Moskau", "Angola – Luanda", "Nordmazedonien – Skopje", "Großbritannien – London", "Vietnam – Hanoi", "Österreich – Wien", "Dschibuti – Dschibuti", "Albanien – Tirana", "Belize – Belmopan", "Mosambik – Maputo", "Griechenland – Athen", "Nordkorea – Pjöngjang", "Mali – Bamako", "Fidschi – Suva", "Äthiopien – Addis Abeba", "Nigeria – Abuja", "Kolumbien – Bogotá", "Ungarn – Budapest", "Indonesien – Jakarta", "Argentinien – Buenos Aires", "Bangladesch – Dhaka", "Dominikanische Republik – Santo Domingo", "Somalia – Mogadischu", "Guatemala – Guatemala-Stadt", "Brunei – Bandar Seri Begawan", "Kongo (Demokratische Republik) – Kinshasa", "Eritrea – Asmara", "Jordanien – Amman", "Usbekistan – Taschkent", "Kroatien – Zagreb", "Tadschikistan – Duschanbe", "Marokko – Rabat", "Peru – Lima", "Laos – Vientiane", "Madagaskar – Antananarivo", "Osttimor – Dili", "Mauritius – Port Louis", "Sri Lanka – Sri Jayawardenepura Kotte", "Monaco – Monaco", "Tuvalu – Funafuti", "Guinea – Conakry", "Norwegen – Oslo", "Thailand – Bangkok", "Armenien – Jerewan", "Botswana – Gaborone", "Liberia – Monrovia", "Deutschland – Berlin", "Montenegro – Podgorica", "São Tomé und Príncipe – São Tomé", "Togo – Lomé", "Mikronesien – Palikir", "Südkorea – Seoul", "Serbien – Belgrad", "Tonga – Nukuʻalofa", "Jamaika – Kingston", "Äquatorialguinea – Ciudad de la Paz", "Katar – Doha", "Aserbaidschan – Baku", "Zentralafrikanische Republik – Bangui", "Elfenbeinküste – Yamoussoukro", "Uruguay – Montevideo", "Ukraine – Kiew", "Malawi – Lilongwe", "Panama – Panama-Stadt", "Tansania – Dodoma", "St. Kitts und Nevis – Basseterre", "Türkei – Ankara", "Ecuador – Quito", "St. Lucia – Castries", "Malediven – Malé", "Vanuatu – Port Vila", "Ruanda – Kigali", "Polen – Warschau", "Uganda – Kampala", "Georgien – Tiflis", "Honduras – Tegucigalpa", "Rumänien – Bukarest", "Israel – Jerusalem (international umstritten)", "Nicaragua – Managua", "Algerien – Algier", "Simbabwe – Harare", "Barbados – Bridgetown", "Saudi-Arabien – Riad", "Spanien – Madrid", "Niederlande – Amsterdam", "Sierra Leone – Freetown", "Libyen – Tripolis", "Dänemark – Kopenhagen", "Portugal – Lissabon", "Senegal – Dakar", "Indien – Neu-Delhi"];
   var faktText = "";
   function zeigeFakt(d) {
-    faktText = FAKTEN[(tagNr(d) * 24 + d.getHours()) % FAKTEN.length];
+    var haupt = d.getHours() % 2 === 1, n = tagNr(d) * 12 + Math.floor(d.getHours() / 2), liste = haupt ? HAUPTSTAEDTE : FAKTEN;
+    faktText = liste[n % liste.length];
     var el = $("fakt"); leeren(el);
-    el.appendChild(neu("b", "", "Schon gewusst?: "));
+    el.appendChild(neu("b", "", haupt ? "Hauptstadt: " : "Schon gewusst?: "));
     el.appendChild(document.createTextNode(faktText));
   }
   // Witz, „Schon gewusst?“ und gute Nachrichten in einem Fenster
@@ -1211,7 +1214,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     text("finfo", "Nachrichten von Utopia Good News und Positive News.");
     leeren(el);
     if (D.witz && $("spass").textContent) { el.appendChild(neu("div", "laden", D.witz === "stunde" ? "Witz der Stunde" : "Witz des Tages")); el.appendChild(neu("p", "", $("spass").textContent.replace(/^Witz de[rs] (Stunde|Tages): /, ""))); }
-    el.appendChild(neu("div", "laden", "Schon gewusst?"));
+    el.appendChild(neu("div", "laden", faktText.indexOf(" – ") > 0 && HAUPTSTAEDTE.indexOf(faktText) >= 0 ? "Hauptstadt" : "Schon gewusst?"));
     el.appendChild(neu("p", "", faktText));
     el.appendChild(neu("div", "laden", "Gute Nachrichten aus aller Welt"));
     if (!liste.length) el.appendChild(neu("p", "", "Noch keine Nachrichten geladen. Dafür braucht es das Google-Skript ab Version 11."));
@@ -2006,7 +2009,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "27.12.2026 14:35";
+  var FASSUNG = "27.12.2026 14:37";
   function pruefeFassung() {
     if (notstrom || !/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
