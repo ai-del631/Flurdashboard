@@ -72,6 +72,7 @@ html.hoch #seite { display: block; height: auto; }
 .angebot { cursor: pointer; }
 .angebot i { display: block; font-style: normal; font-size: 0.22rem; color: #7fd18b; }
 .angebot.zu { opacity: .5; }
+.tagesbild svg { display: block; width: 100%; }
 .woche { display: -webkit-flex; display: flex; -webkit-align-items: flex-end; align-items: flex-end; margin: 0.1rem 0; }
 .tagsp { -webkit-flex: 1; flex: 1; text-align: center; font-size: 0.28rem; }
 .tagsp b { display: block; font-weight: 400; }
@@ -272,13 +273,13 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 </div>
 
 <div id="sprit" aria-label="Spritpreise"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h9a1 1 0 0 1 1 1v8h1a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3 3c.2.2.3.5.3.7v8.5a3 3 0 0 1-6 0V14h-1v7H3V4a1 1 0 0 1 1-1zm1 2v5h7V5H5z"/></svg><span id="spritpreis"></span></div>
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 29.12.2026 14:52</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 29.12.2026 15:30</span></div>
 <div id="dimmer"></div>
 <div id="notaus"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small><div id="sparmuell"></div></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 29.12.2026 14:52 Uhr</small>
+  <small>Fassung vom 29.12.2026 15:30 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -2011,7 +2012,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "29.12.2026 14:52";
+  var FASSUNG = "29.12.2026 15:30";
   function pruefeFassung() {
     if (notstrom || !/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -2412,7 +2413,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       var s = neu("div", "tagsp" + (r.p && r.p === min ? " best" : ""));
       s.appendChild(neu("b", "", r.p ? r.p.toFixed(3).replace(".", ",") : "–"));
       var b = neu("i", "");
-      b.style.height = (r.p ? 0.35 + (r.p - (max - spanne)) / spanne * 1.05 : 0.04) + "rem";
+      b.style.height = (r.p ? 0.2 + (r.p - (max - spanne)) / spanne * 0.6 : 0.04) + "rem";
       s.appendChild(b); s.appendChild(neu("small", "", r.name));
       box.appendChild(s);
     });
@@ -2421,6 +2422,22 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     if (da.length < 2) return;
     var c = Math.round((da[da.length - 1].p - da[0].p) * 100);
     el.appendChild(neu("p", "lohnt", c ? "Seit " + da[0].name + " " + Math.abs(c) + " Cent " + (c > 0 ? "teurer." : "günstiger.") : "Seit " + da[0].name + " etwa gleich."));
+  }
+  function tagesBild(el, werte) {
+    var min = 9, max = 0;
+    werte.forEach(function (e) { min = Math.min(min, e[1]); max = Math.max(max, e[1]); });
+    if (max - min < 0.02) { max = min + 0.02; }
+    function x(m) { var d = new Date(m * 60000); return 110 + (d.getHours() * 60 + d.getMinutes()) / 1440 * 870; }
+    function y(p) { return 120 - (p - min) / (max - min) * 100; }
+    var pfad = "", punkte = "";
+    werte.forEach(function (e, i) {
+      pfad += (i ? " L" : "M") + x(e[0]).toFixed(0) + " " + y(e[1]).toFixed(0);
+      punkte += '<circle cx="' + x(e[0]).toFixed(0) + '" cy="' + y(e[1]).toFixed(0) + '" r="' + (e[1] === min ? 9 : 5) + '" fill="' + (e[1] === min ? "#3fae5a" : "currentColor") + '"/>';
+    });
+    var svg = '<svg viewBox="0 0 1000 170" width="100%" aria-hidden="true" font-size="26"><path d="' + pfad + '" fill="none" stroke="currentColor" stroke-width="3" opacity=".6"/>' + punkte +
+      '<text x="48" y="' + (y(max) + 9) + '">' + max.toFixed(3).replace(".", ",") + '</text><text x="48" y="' + (y(min) + 9) + '">' + min.toFixed(3).replace(".", ",") + '</text>';
+    [0, 6, 12, 18, 24].forEach(function (h) { svg += '<text x="' + (110 + h / 24 * 870 - (h === 24 ? 20 : 0)) + '" y="162" opacity=".7">' + h + ' Uhr</text>'; });
+    var div = neu("div", "tagesbild"); div.innerHTML = svg + "</svg>"; el.appendChild(div);
   }
   // Wann lohnt es sich? Abstand jeder Messung zum Schnitt ihres Tages, je Tageszeit gemittelt
   function lohntText(tage) {
@@ -2451,6 +2468,10 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     if (!log.length) { el.appendChild(neu("p", "", "Noch keine Messungen. Ab jetzt wird alle zwei Stunden der günstigste Preis gemerkt.")); return; }
     var tage = buendeln(log, function (d) { return d.toDateString(); });
     wochenBild(el, tage);
+    var h = tage[tage.length - 1];
+    el.appendChild(neu("div", "laden", "Verlauf heute"));
+    if (h.k !== new Date().toDateString() || h.n < 2) el.appendChild(neu("p", "klein", "Heute gibt es noch nicht genug Messungen für einen Verlauf."));
+    else tagesBild(el, h.werte);
     var tipp = lohntText(tage);
     if (tipp.indexOf("Wann sich") !== 0) el.appendChild(neu("p", "klein", tipp));
   }
