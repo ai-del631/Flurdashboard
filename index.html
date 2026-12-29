@@ -72,10 +72,12 @@ html.hoch #seite { display: block; height: auto; }
 .angebot { cursor: pointer; }
 .angebot i { display: block; font-style: normal; font-size: 0.22rem; color: #7fd18b; }
 .angebot.zu { opacity: .5; }
-.verlauf { font-size: 0.28rem; padding: 0.06rem 0; border-bottom: 1px solid rgba(128,128,128,.25); text-align: left; overflow: hidden; }
-.verlauf b { float: right; font-weight: 400; margin-left: 0.15rem; white-space: nowrap; }
-.verlauf small { opacity: .65; }
-.tagesbild svg { display: block; width: 100%; }
+.woche { display: -webkit-flex; display: flex; -webkit-align-items: flex-end; align-items: flex-end; margin: 0.1rem 0; }
+.tagsp { -webkit-flex: 1; flex: 1; text-align: center; font-size: 0.28rem; }
+.tagsp b { display: block; font-weight: 400; }
+.tagsp i { display: block; margin: 0.04rem 12% ; background: currentColor; opacity: .35; border-radius: 0.05rem; }
+.tagsp.best b { color: #3fae5a; font-weight: 700; }
+.tagsp.best i { background: #3fae5a; opacity: 1; }
 #stunden p.lohnt { color: #3fae5a; font-weight: 700; }
 .angebot.drauf { color: #3fae5a; font-weight: 700; }
 .angebot.drauf small.schon { font-weight: 400; color: #3fae5a; opacity: 1; }
@@ -270,13 +272,13 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
 </div>
 
 <div id="sprit" aria-label="Spritpreise"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h9a1 1 0 0 1 1 1v8h1a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3 3c.2.2.3.5.3.7v8.5a3 3 0 0 1-6 0V14h-1v7H3V4a1 1 0 0 1 1-1zm1 2v5h7V5H5z"/></svg><span id="spritpreis"></span></div>
-<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 28.12.2026 23:07</span></div>
+<div id="fassung"><span id="akku"></span><span id="fassungtext">Fassung 29.12.2026 14:52</span></div>
 <div id="dimmer"></div>
 <div id="notaus"></div>
 <div id="spar"><i id="sparakku"></i><b id="sparzeit"></b><small id="spartext"></small><div id="sparmuell"></div></div>
 <div id="dialog">
   <h1 style="font-size:26px">Einstellungen</h1>
-  <small>Fassung vom 28.12.2026 23:07 Uhr</small>
+  <small>Fassung vom 29.12.2026 14:52 Uhr</small>
   <button id="speichern">Schließen</button><button id="abbrechen" class="zweit">Änderungen rückgängig</button>
 
   <details><summary>Farben</summary>
@@ -1033,7 +1035,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   ];
   function zeigeWitz(d) {                    // Schrittweite 7, damit ähnliche nicht hintereinander kommen
     var n = tagNr(d) * (D.witz === "stunde" ? 24 : 1) + (D.witz === "stunde" ? d.getHours() : 0);
-    var pool = WITZE.concat(lies("witzeNeu") || []), w = D.witz ? pool[n * 7 % pool.length] : "", el = $("spass");
+    var pool = WITZE.concat(lies("witzeDe") || []), w = D.witz ? pool[n * 7 % pool.length] : "", el = $("spass");
     if (el.getAttribute("data-w") !== w + D.witz) {
       el.setAttribute("data-w", w + D.witz); leeren(el);
       if (w) { el.appendChild(neu("b", "", D.witz === "stunde" ? "Witz der Stunde: " : "Witz des Tages: ")); el.appendChild(document.createTextNode(w)); }
@@ -2009,7 +2011,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   if (window.fully) { fullyAkku(); setInterval(fullyAkku, 60000); }
   /* Neue Fassung auf GitHub? Dann von selbst neu laden, ohne die Adresse in Fully zu ändern.
      Die Abfrage mit wechselndem Anhang umgeht alle Zwischenspeicher. */
-  var FASSUNG = "28.12.2026 23:07";
+  var FASSUNG = "29.12.2026 14:52";
   function pruefeFassung() {
     if (notstrom || !/^https?:/.test(location.protocol) || $("dialog").style.display === "block") return;
     var x = new XMLHttpRequest();
@@ -2025,19 +2027,15 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   function witzeHolen() {
     if (notstrom || Date.now() - (lies("witzeZeit") || 0) < 2 * 3600e3 - 60000 || !/^https?:/.test(location.protocol)) return;
     merke("witzeZeit", Date.now());
-    function holen(sprache) {
-      holeJson("https://v2.jokeapi.dev/joke/Any?lang=" + sprache + "&amount=10", function (j) {
-        var alt = lies("witzeNeu") || [], neu = 0;
-        (j.jokes || []).forEach(function (x) {
-          var t = x.type === "twopart" ? x.setup + " " + x.delivery : x.joke;
-          t = String(t || "").replace(/\s+/g, " ").trim();
-          if (t && t.length < 220 && alt.indexOf(t) < 0 && WITZE.indexOf(t) < 0) { alt.push(t); neu++; }
-        });
-        if (neu) merke("witzeNeu", alt.slice(-500));
-        else if (sprache === "de") holen("en");      // deutsche ausgeschöpft: englische nachladen
-      }, function () {});
-    }
-    holen(lies("witzeSprache") || "de");
+    holeJson("https://v2.jokeapi.dev/joke/Any?lang=de&amount=10", function (j) {
+      var alt = lies("witzeDe") || [], neu = 0;
+      (j.jokes || []).forEach(function (x) {
+        var t = x.type === "twopart" ? x.setup + " " + x.delivery : x.joke;
+        t = String(t || "").replace(/\s+/g, " ").trim();
+        if (x.lang !== "en" && t && t.length < 220 && alt.indexOf(t) < 0 && WITZE.indexOf(t) < 0) { alt.push(t); neu++; }
+      });
+      if (neu) merke("witzeDe", alt.slice(-500));
+    }, function () {});
   }
   setTimeout(witzeHolen, 20000); setInterval(witzeHolen, 10 * 60000);
   var angeboteJetzt = false, zuletztGefragt = 0;
@@ -2386,9 +2384,6 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     while (log.length && log[0][0] < m - 56 * 1440) log.shift();
     merke("spritlog", log);
   }
-  function euro(p) { return p.toFixed(3).replace(".", ",") + " €"; }
-  function hm(m) { var d = new Date(m * 60000); return zwei(d.getHours()) + ":" + zwei(d.getMinutes()); }
-  function kurzTag(m) { var d = new Date(m * 60000); return TAGE[d.getDay()] + " " + d.getDate() + "." + (d.getMonth() + 1) + "."; }
   // Messungen nach Tag oder Woche bündeln: Tiefstpreis mit Zeitpunkt, Höchstpreis, Schnitt
   function buendeln(log, schluessel) {
     var aus = [], k0 = null, g;
@@ -2402,24 +2397,30 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
     return aus;
   }
   var ZEITEN = [[0, 6, "nachts (0–6 Uhr)"], [6, 10, "morgens (6–10 Uhr)"], [10, 14, "mittags (10–14 Uhr)"], [14, 18, "nachmittags (14–18 Uhr)"], [18, 22, "abends (18–22 Uhr)"], [22, 24, "spätabends (22–24 Uhr)"]];
-  function verlaufZeile(el, preis, titel, klein) {
-    var z = neu("div", "verlauf"); z.appendChild(neu("b", "", euro(preis))); z.appendChild(document.createTextNode(titel + " ")); z.appendChild(neu("small", "", klein)); el.appendChild(z);
-  }
-  function tagesBild(el, werte) {
-    var min = 9, max = 0;
-    werte.forEach(function (e) { min = Math.min(min, e[1]); max = Math.max(max, e[1]); });
-    if (max - min < 0.02) { max = min + 0.02; }
-    function x(m) { var d = new Date(m * 60000); return 110 + (d.getHours() * 60 + d.getMinutes()) / 1440 * 870; }
-    function y(p) { return 190 - (p - min) / (max - min) * 160; }
-    var pfad = "", punkte = "";
-    werte.forEach(function (e, i) {
-      pfad += (i ? " L" : "M") + x(e[0]).toFixed(0) + " " + y(e[1]).toFixed(0);
-      punkte += '<circle cx="' + x(e[0]).toFixed(0) + '" cy="' + y(e[1]).toFixed(0) + '" r="' + (e[1] === min ? 9 : 5) + '" fill="' + (e[1] === min ? "#3fae5a" : "currentColor") + '"/>';
+  // Ein Balken je Tag: Tiefstpreis der letzten 7 Tage, links vor sechs Tagen, rechts heute
+  function wochenBild(el, tage) {
+    var je = {}, min = 9, max = 0, reihe = [], i;
+    tage.forEach(function (t) { je[t.k] = t; });
+    for (i = 6; i >= 0; i--) {
+      var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i);
+      var g = je[d.toDateString()];
+      reihe.push({ name: i ? TAGE[d.getDay()] : "Heute", p: g ? g.min[1] : 0 });
+      if (g) { min = Math.min(min, g.min[1]); max = Math.max(max, g.min[1]); }
+    }
+    var spanne = Math.max(0.04, max - min), box = neu("div", "woche");
+    reihe.forEach(function (r) {
+      var s = neu("div", "tagsp" + (r.p && r.p === min ? " best" : ""));
+      s.appendChild(neu("b", "", r.p ? r.p.toFixed(3).replace(".", ",") : "–"));
+      var b = neu("i", "");
+      b.style.height = (r.p ? 0.35 + (r.p - (max - spanne)) / spanne * 1.05 : 0.04) + "rem";
+      s.appendChild(b); s.appendChild(neu("small", "", r.name));
+      box.appendChild(s);
     });
-    var svg = '<svg viewBox="0 0 1000 240" aria-hidden="true" font-size="26"><path d="' + pfad + '" fill="none" stroke="currentColor" stroke-width="3" opacity=".6"/>' + punkte +
-      '<text x="48" y="' + (y(max) + 9) + '">' + max.toFixed(3).replace(".", ",") + '</text><text x="48" y="' + (y(min) + 9) + '">' + min.toFixed(3).replace(".", ",") + '</text>';
-    [0, 6, 12, 18, 24].forEach(function (h) { svg += '<text x="' + (110 + h / 24 * 870 - (h === 24 ? 20 : 0)) + '" y="230" opacity=".7">' + h + ' Uhr</text>'; });
-    var div = neu("div", "tagesbild"); div.innerHTML = svg + "</svg>"; el.appendChild(div);
+    el.appendChild(box);
+    var da = reihe.filter(function (r) { return r.p; });
+    if (da.length < 2) return;
+    var c = Math.round((da[da.length - 1].p - da[0].p) * 100);
+    el.appendChild(neu("p", "lohnt", c ? "Seit " + da[0].name + " " + Math.abs(c) + " Cent " + (c > 0 ? "teurer." : "günstiger.") : "Seit " + da[0].name + " etwa gleich."));
   }
   // Wann lohnt es sich? Abstand jeder Messung zum Schnitt ihres Tages, je Tageszeit gemittelt
   function lohntText(tage) {
@@ -2446,19 +2447,12 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
   }
   function spritVerlauf(el) {
     var log = lies("spritlog") || [];
-    el.appendChild(neu("div", "laden", "Diesel-Verlauf (günstigste Tankstelle)"));
+    el.appendChild(neu("div", "laden", "Diesel: Tiefstpreis der letzten 7 Tage"));
     if (!log.length) { el.appendChild(neu("p", "", "Noch keine Messungen. Ab jetzt wird alle zwei Stunden der günstigste Preis gemerkt.")); return; }
-    var tage = buendeln(log, function (d) { return d.toDateString(); }), letzter = tage[tage.length - 1];
-    el.appendChild(neu("p", "lohnt", lohntText(tage)));
-    if (letzter.k === new Date().toDateString()) {
-      el.appendChild(neu("p", "", "Heute am günstigsten: " + euro(letzter.min[1]) + " um " + hm(letzter.min[0]) + " Uhr, " + letzter.min[2]));
-      if (letzter.n > 1) tagesBild(el, letzter.werte);
-    }
-    el.appendChild(neu("div", "abschnitt", "Tiefstpreis pro Tag"));
-    tage.slice(-7).reverse().forEach(function (t) { verlaufZeile(el, t.min[1], kurzTag(t.min[0]), "um " + hm(t.min[0]) + " Uhr, " + t.min[2] + " · höchstens " + euro(t.max)); });
-    el.appendChild(neu("div", "abschnitt", "Tiefstpreis pro Woche"));
-    buendeln(log, woche).reverse().forEach(function (w) { verlaufZeile(el, w.min[1], "KW " + w.k, kurzTag(w.min[0]) + " um " + hm(w.min[0]) + " Uhr · Schnitt " + euro(w.summe / w.n)); });
-    el.appendChild(neu("p", "klein", "Gemessen seit " + kurzTag(log[0][0]) + " " + hm(log[0][0]) + " Uhr."));
+    var tage = buendeln(log, function (d) { return d.toDateString(); });
+    wochenBild(el, tage);
+    var tipp = lohntText(tage);
+    if (tipp.indexOf("Wann sich") !== 0) el.appendChild(neu("p", "klein", tipp));
   }
   function spritFenster() {
     var oben = $("fenster").style.display === "block" && $("ftitel").textContent === "Spritpreise" ? $("fenster").scrollTop : 0;
@@ -2471,6 +2465,7 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       t.innerHTML = "Günstigster " + SORTEN[D.sorte] + ": <b>" + preis3(best[D.sorte]) + " €</b><br>" + (best.brand || best.name) + ", " + [best.street, best.houseNumber].join(" ").trim() + (typeof best.dist === "number" ? ", " + best.dist.toFixed(1).replace(".", ",") + " km" : "");
       el.appendChild(t);
     }
+    spritVerlauf(el);
     el.appendChild(neu("div", "laden", "Alle Tankstellen, nach " + SORTEN[D.sorte] + " sortiert"));
     liste.slice().sort(function (a, b) { return (b.isOpen - a.isOpen) || ((a[D.sorte] || 99) - (b[D.sorte] || 99)); }).slice(0, 15).forEach(function (x) {
       var z = neu("div", "angebot" + (x.isOpen ? "" : " zu")), b = neu("b", "");
@@ -2480,7 +2475,6 @@ html.hoch .spalte { float: none; width: 100%; margin-right: 0; }
       el.appendChild(z);
     });
     if (!liste.length) el.appendChild(neu("p", "", "Noch keine Daten. Einen Moment, die Preise werden geholt (ohne Tankerkönig-Schlüssel über das Google-Skript ab Version 12)."));
-    spritVerlauf(el);
     fensterZeigen(); $("fenster").scrollTop = oben;
   }
   $("sprit").onclick = function () { spritFenster(); ladeSprit(true); if (!D.tkey) lade(); };
